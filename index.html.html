@@ -1,0 +1,2792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SuppSafe — Supplement Optimizer & Tracker</title>
+
+  <!-- PWA / iPhone Home Screen Production Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SuppSafe" />
+  <meta name="theme-color" content="#0D9488" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230D9488'/%3E%3Cpath d='M32 14L18 20v12c0 9.5 6 18.2 14 20 8-1.8 14-10.5 14-20V20L32 14z' fill='none' stroke='%23ffffff' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M26 32l4 4 8-9' fill='none' stroke='%23ffffff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%230D9488'/%3E%3Cpath d='M90 38L50 56v34c0 27 17 51 40 56 23-5 40-29 40-56V56L90 38z' fill='none' stroke='%23ffffff' stroke-width='11' stroke-linejoin='round'/%3E%3Cpath d='M72 90l12 12 24-26' fill='none' stroke='%23ffffff' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22SuppSafe%20%E2%80%94%20Supplement%20Optimizer%22%2C%22short_name%22%3A%22SuppSafe%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23F7F9FC%22%2C%22theme_color%22%3A%22%230D9488%22%7D" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #EEF2F6;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app-shell {
+      max-width: 440px;
+      min-height: 100vh;
+      background-color: #F7F9FC;
+      box-shadow: 0 0 40px rgba(15, 23, 42, 0.08);
+    }
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.2s ease-out forwards;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .spinner {
+      border: 3px solid rgba(13, 148, 136, 0.2);
+      border-top-color: #0D9488;
+      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      animation: spin 0.7s linear infinite;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <div id="app" class="app-shell mx-auto relative flex flex-col pb-24">
+    <!-- Top Header -->
+    <header id="app-header" class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 py-3.5"></header>
+
+    <!-- Main Screen Content -->
+    <main id="app-main" class="flex-1 px-4 py-4 space-y-4"></main>
+
+    <!-- Bottom 4-Tab Navigation Bar -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] bg-white/95 backdrop-blur-md border-t border-slate-200 z-30 px-2 py-2 flex justify-around items-center">
+      <button type="button" onclick="switchTab('today')" id="nav-today" class="nav-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl transition-colors">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[11px] font-medium">Today</span>
+      </button>
+      <button type="button" onclick="switchTab('stack')" id="nav-stack" class="nav-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl transition-colors">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/></svg>
+        <span class="text-[11px] font-medium">My Stack</span>
+      </button>
+      <button type="button" onclick="switchTab('safety')" id="nav-safety" class="nav-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl transition-colors relative">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
+        <span id="safety-badge-dot" class="hidden absolute top-1 right-3 w-2 h-2 rounded-full bg-amber-500"></span>
+        <span class="text-[11px] font-medium">Safety & Body</span>
+      </button>
+      <button type="button" onclick="switchTab('profile')" id="nav-profile" class="nav-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl transition-colors">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
+        <span class="text-[11px] font-medium">Profile</span>
+      </button>
+    </nav>
+
+    <!-- Modal Overlay Container -->
+    <div id="modal-root" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"></div>
+
+    <!-- Hidden File Inputs -->
+    <input type="file" id="bottle-photo-input" accept="image/*" class="hidden" onchange="handleBottlePhotoUpload(event)" />
+    <input type="file" id="json-import-input" accept=".json,application/json" class="hidden" onchange="handleJsonImport(event)" />
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg transition-all max-w-[90vw] text-center"></div>
+  </div>
+
+<script>
+// ============================================================================
+// 0. GLOBAL SAFETY ERROR BOUNDARY
+// ============================================================================
+window.addEventListener('error', function(evt) {
+  const main = document.getElementById('app-main');
+  if (main && !main.innerHTML.trim()) {
+    main.innerHTML = '<div class="bg-red-50 border border-red-200 rounded-2xl p-4 text-xs text-red-800 space-y-2">'
+      + '<p class="font-bold">Something went wrong loading SuppSafe</p>'
+      + '<p>' + String(evt.message || 'Unknown error') + '</p>'
+      + '<button type="button" onclick="localStorage.removeItem(\'suppsafe_cycle1_v1\'); location.reload();" class="px-3 py-1.5 bg-red-600 text-white rounded-lg font-semibold">Reset Local Cache</button>'
+      + '</div>';
+  }
+});
+
+// ============================================================================
+// 1. BUILT-IN SCIENCE, TIMING & ORGAN LIBRARY (Layer 1 Instant Brain)
+// ============================================================================
+const HABIT_BLOCKS = [
+  { id: 'block_waking', label: 'Upon Waking', sub: 'Empty stomach', order: 1 },
+  { id: 'block_first_meal', label: 'With First Meal', sub: 'Contains dietary fat', order: 2 },
+  { id: 'block_pre_workout', label: 'Pre-Workout / Midday', sub: 'Active window', order: 3 },
+  { id: 'block_dinner', label: 'With Dinner', sub: 'Evening meal', order: 4 },
+  { id: 'block_before_bed', label: '30 Mins Before Bed', sub: 'Wind-down', order: 5 }
+];
+
+const CYCLING_RULES = [
+  { id: 'daily', label: 'Daily' },
+  { id: '5on_2off', label: '5 Days On / 2 Off (Mon–Fri)' },
+  { id: 'workout_only', label: 'Workout Days Only' },
+  { id: 'every_other_day', label: 'Every Other Day' },
+  { id: 'paused', label: 'Paused (Off Cycle)' }
+];
+
+const ALL_GOALS = ['Sleep', 'Focus', 'Energy', 'Immunity', 'Longevity', 'Stress', 'Strength', 'Metabolism'];
+
+const SCIENCE_LIBRARY = {
+  vitamin_d3: {
+    key: 'vitamin_d3',
+    name: 'Vitamin D3',
+    defaultForm: 'Cholecalciferol (Softgel)',
+    defaultDose: 4000,
+    defaultUnit: 'IU',
+    idealBlock: 'block_first_meal',
+    foodRule: 'Fat-soluble: take with a meal containing healthy fats for optimal absorption.',
+    goal: 'Immunity & Mood',
+    evidence: 'Strong',
+    summary: 'Strongly supported for correcting deficiency, supporting bone density, immune function, and baseline mood. Morning or midday dosing is preferred since late-night doses may suppress melatonin in some people.',
+    examineUrl: 'https://examine.com/supplements/vitamin-d/',
+    pubmedUrl: 'https://pubmed.ncbi.nlm.nih.gov/?term=vitamin+d3+supplementation+meta-analysis',
+    organs: {
+      brain: { level: 'supportive', note: 'Supports mood regulation and neuroprotection when correcting low levels.' },
+      stomach: { level: 'low', note: 'Well tolerated; oil-based softgels absorb best with food.' },
+      gut: { level: 'supportive', note: 'Helps maintain gut barrier integrity and calcium absorption.' },
+      liver: { level: 'low', note: 'Converted in the liver to 25(OH)D; standard doses are gentle.' },
+      kidneys: { level: 'low', note: 'Activated in kidneys; very high chronic doses (>10,000 IU) can elevate calcium.' }
+    }
+  },
+  vitamin_k2: {
+    key: 'vitamin_k2',
+    name: 'Vitamin K2',
+    defaultForm: 'MK-7 (Menaquinone-7)',
+    defaultDose: 100,
+    defaultUnit: 'mcg',
+    idealBlock: 'block_first_meal',
+    foodRule: 'Fat-soluble: pair with Vitamin D3 and a meal containing fat.',
+    goal: 'Cardiovascular & Bone',
+    evidence: 'Moderate',
+    summary: 'Helps direct calcium into bones and away from arteries, acting as a key partner to Vitamin D3. MK-7 has a longer half-life in the body than MK-4.',
+    examineUrl: 'https://examine.com/supplements/vitamin-k/',
+    pubmedUrl: 'https://pubmed.ncbi.nlm.nih.gov/?term=vitamin+k2+mk-7+cardiovascular',
+    organs: {
+      brain: { level: 'none', note: 'Minimal direct cognitive load.' },
+      stomach: { level: 'low', note: 'Gentle on the stomach when taken with food.' },
+      gut: { level: 'low', note: 'Naturally produced in small amounts by gut bacteria.' },
+      liver: { level: 'low', note: 'Used by the liver for clotting proteins; interacts with warfarin.' },
+      kidneys: { level: 'supportive', note: 'May help reduce vascular calcification risk.' }
+    }
+  },
+  magnesium_glycinate: {
+    key: 'magnesium_glycinate',
+    name: 'Magnesium Glycinate',
+    defaultForm: 'Bisglycinate Chelate',
+    defaultDose: 300,
+    defaultUnit: 'mg',
+    idealBlock: 'block_before_bed',
+    foodRule: 'Gentle on empty stomach or with dinner; glycine supports evening relaxation.',
+    goal: 'Sleep & Recovery',
+    evidence: 'Strong',
+    summary: 'Highly bioavailable form of magnesium bound to glycine, shown to support sleep quality, nervous system calm, and muscle relaxation. Unlike Magnesium Oxide or Citrate, it rarely causes loose stools.',
+    examineUrl: 'https://examine.com/supplements/magnesium/',
+    pubmedUrl: 'https://pubmed.ncbi.nlm.nih.gov/?term=magnesium+supplementation+sleep+quality',
+    organs: {
+      brain: { level: 'supportive', note: 'Calms NMDA receptors and supports GABA/sleep architecture.' },
+      stomach: { level: 'low', note: 'Very gentle compared to other magnesium salts.' },
+      gut: { level: 'low', note: 'Minimal laxative effect due to chelated glycine transport.' },
+      liver: { level: 'low', note: 'Low hepatic workload.' },
+      kidneys: { level: 'low', note: 'Excess magnesium is cleared by kidneys; use caution only in kidney disease.' }
+    }
+  },
+  zinc: {
+    key: 'zinc',
+    name: 'Zinc',
+    defaultForm: 'Picolinate',
+    defaultDose: 15,
+    defaultUnit: 'mg',
+    idealBlock: 'block_dinner',
+    foodRule: 'Always take with food to avoid nausea; keep 2–4 hrs away from Iron or high-dose Calcium.',
+    goal: 'Immunity & Hormones',
+    evidence: 'Strong',
+    summary: 'Essential trace mineral with strong evidence for immune defense and maintaining healthy testosterone levels when deficient. Long-term daily doses above 30–40 mg can deplete copper.',
+    examineUrl: 'https://examine.com/supplements/zinc/',
+    pubmedUrl: 'https://pubmed.ncbi.nlm.nih.gov/?term=zinc+supplementation+immune+meta-analysis',
+    organs: {
+      brain: { level: 'low', note: 'Supports neurotransmitter synthesis in normal doses.' },
+      stomach: { level: 'moderate', note: 'Commonly causes nausea or cramping if taken on an empty stomach.' },
+      gut: { level: 'moderate', note: 'Competes with iron and copper transporters in the intestinal lining.' },
+      liver: { level: 'low', note: 'Low direct liver burden.' },
+      kidneys: { level: 'low', note: 'Minimal renal stress at standard doses.' }
+    }
+  },
+  iron: {
+    key: 'iron',
+    name: 'Iron',
+    defaultForm: 'Bisglycinate (Gentle)',
+    defaultDose: 25,
+    defaultUnit: 'mg',
+    idealBlock: 'block_waking',
+    foodRule: 'Best absorbed away from coffee, tea, calcium, and zinc; pair with Vitamin C.',
+    goal: 'Energy & Oxygen',
+    evidence: 'Strong',
+    summary: 'Gold-standard treatment for documented iron deficiency or low ferritin, directly restoring oxygen transport and reducing fatigue. Avoid supplementing unless blood tests confirm low iron.',
+    examineUrl: 'https://examine.com/supplements/iron/',
+    pubmedUrl: 'https://pubmed.ncbi.nlm.nih.gov/?term=iron+bisglycinate+ferritin',
+    organs: {
+      brain: { level: 'supportive', note: 'Restores cognitive stamina when correcting deficiency.' },
+      stomach: { level: 'moderate', note: 'Can irritate stomach lining (bisglycinate is gentler than sulfate).' },
+      gut: { level: 'moderate', note: 'May cause constipation or dark stools; competes with zinc.' },
+      liver: { level: 'watch', note: 'Stored in the liver; excess supplementation without deficiency can cause iron overload.' },
+      kidneys: { level: 'low', note: 'Low renal load.' }
+    }
+  },
+  ashwagandha: {
+    key: 'ashwagandha',
+    name: 'Ashwagandha',
+    defaultForm: 'KSM-66 Root Extract',
+    defaultDose: 600,
+    defaultUnit: 'mg',
+    idealBlock: 'block_dinner',
+    foodRule: 'Take with evening meal or before bed; cycling (e.g. 5 on / 2 off) helps avoid emotional blunting.',
+    goal: 'Stress & Cortisol',
+    evidence: 'Moderate',
+    summary: 'Well-studied adaptogen shown in human trials to reduce perceived stress and morning cortisol levels. Periodic cycling is recommended to prevent tolerance or anhedonia.',
+    examineUrl: 'https://examine.com/supplements/ashwagandha/',
+    pubmedUrl: 'https://pubmed.ncbi.nlm.nih.gov/?term=ashwagandha+ksm-66+cortisol+randomized',
+    isHerbalLiver: true,
+    organs: {
+      brain: { level: 'supportive', note: 'Modulates GABA and stress response; watch for mild emotional blunting if uncycled.' },
+      stomach: { level: 'low', note: 'Generally gentle when taken with food.' },
+      gut: { level: 'low', note: 'Minimal digestive impact.' },
+      liver: { level: 'moderate', note: 'Herbal extract metabolized by liver; rare liver-injury reports exist—avoid stacking too many herbals.' },
+      kidneys: { level: 'low', note: 'Low renal load.' }
+    }
+  },
+  l_tyrosine: {
+    key: 'l_tyrosine',
+    name: 'L-Tyrosine',
+    defaultForm: 'Free-Form Amino Acid',
+    defaultDose: 500,
+    defaultUnit: 'mg',
+    idealBlock: 'block_waking',
+    foodRule: 'Take on an empty stomach 30 mins before protein or coffee for best brain uptake.',
+    goal: 'Focus & Alertness',
+    evidence: 'Moderate',
+    summary: 'Amino acid precursor to dopamine and norepinephrine that reliably preserves working memory and focus under acute stress or sleep deprivation. Best used earlier in the day.',
+    examineUrl: 'https://examine.com/supplements/l-tyrosine/',
+    pubmedUrl: 'https://pubmed.ncbi.nlm.nih.gov/?term=l-tyrosine+cognition+stress',
+    organs: {
+      brain: { level: 'supportive', note: 'Supports catecholamine (dopamine) replenishment during demanding tasks.' },
+      stomach: { level: 'low', note: 'Generally well tolerated on an empty stomach.' },
+      gut: { level: 'low', note: 'Competes with other amino acids if taken with heavy protein meals.' },
+      liver: { level: 'low', note: 'Standard dietary amino acid metabolism.' },
+      kidneys: { level: 'low', note: 'Minimal renal load.' }
+    }
+  },
+  creatine: {
+    key: 'creatine',
+    name: 'Creatine Monohydrate',
+    defaultForm: 'Creapure Monohydrate',
+    defaultDose: 5,
+    defaultUnit: 'g',
+    idealBlock: 'block_pre_workout',
+    foodRule: 'Timing is flexible; mix with plenty of water (or a meal with carbs) to aid uptake.',
+    goal: 'Strength & Brain Energy',
+    evidence: 'Strong',
+    summary: 'One of the most researched supplements in existence, with strong evidence for muscular power, lean mass, and emerging benefits for brain energy during sleep deprivation.',
+    examineUrl: 'https://examine.com/supplements/creatine/',
+    pubmedUrl: 'https://pubmed.ncbi.nlm.nih.gov/?term=creatine+monohydrate+cognitive+strength',
+    organs: {
+      brain: { level: 'supportive', note: 'Replenishes cellular ATP in brain tissue, especially when fatigued.' },
+      stomach: { level: 'low', note: 'Dissolve fully in warm/room-temp water to avoid mild bloating.' },
+      gut: { level: 'low', note: 'High loading doses (20g) can upset gut; 3–5g daily is gentle.' },
+      liver: { level: 'low', note: 'Naturally synthesized by liver; safe in healthy adults.' },
+      kidneys: { level: 'low', note: 'Safe for healthy kidneys (note: harmlessly raises blood creatinine on lab tests).' }
+    }
+  },
+  omega3: {
+    key: 'omega3',
+    name: 'Omega-3 Fish Oil',
+    defaultForm: 'Triglyceride (EPA/DHA)',
+    defaultDose: 2000,
+    defaultUnit: 'mg',
+    idealBlock: 'block_first_meal',
+    foodRule: 'Take with a meal containing fat to boost absorption and prevent fishy burps.',
+    goal: 'Heart & Brain',
+    evidence: 'Strong',
+    summary: 'Provides EPA and DHA fatty acids with strong backing for lowering triglycerides, reducing systemic inflammation, and supporting cardiovascular and mood health.',
+    examineUrl: 'https://examine.com/supplements/fish-oil/',
+    pubmedUrl: 'https://pubmed.ncbi.nlm.nih.gov/?term=omega-3+epa+dha+inflammation+meta-analysis',
+    organs: {
+      brain: { level: 'supportive', note: 'DHA is a primary structural fat in brain cell membranes.' },
+      stomach: { level: 'low', note: 'Enteric-coated or taken with meals prevents reflux.' },
+      gut: { level: 'supportive', note: 'Mildly anti-inflammatory in the digestive tract.' },
+      liver: { level: 'supportive', note: 'Helps lower liver triglycerides.' },
+      kidneys: { level: 'low', note: 'Gentle on kidneys.' }
+    }
+  },
+  curcumin: {
+    key: 'curcumin',
+    name: 'Curcumin',
+    defaultForm: 'Meriva / Liposomal + Piperine',
+    defaultDose: 500,
+    defaultUnit: 'mg',
+    idealBlock: 'block_dinner',
+    foodRule: 'Fat-soluble: take with food. Note: Piperine can alter absorption of prescription drugs.',
+    goal: 'Joint & Inflammation',
+    evidence: 'Moderate',
+    summary: 'Active compound in turmeric shown to reduce joint discomfort and inflammatory markers when paired with an absorption enhancer like phytosome or piperine.',
+    examineUrl: 'https://examine.com/supplements/curcumin/',
+    pubmedUrl: 'https://pubmed.ncbi.nlm.nih.gov/?term=curcumin+inflammation+meta-analysis',
+    isHerbalLiver: true,
+    organs: {
+      brain: { level: 'supportive', note: 'Mildly anti-inflammatory.' },
+      stomach: { level: 'moderate', note: 'Can trigger mild reflux or nausea on an empty stomach.' },
+      gut: { level: 'supportive', note: 'Supports gut inflammation balance.' },
+      liver: { level: 'moderate', note: 'High-bioavailability curcumin + piperine increases liver enzyme workload.' },
+      kidneys: { level: 'low', note: 'High turmeric doses contain oxalates; standardized extracts are lower.' }
+    }
+  },
+  berberine: {
+    key: 'berberine',
+    name: 'Berberine',
+    defaultForm: 'Berberine HCl',
+    defaultDose: 500,
+    defaultUnit: 'mg',
+    idealBlock: 'block_first_meal',
+    foodRule: 'Take 15 mins before or with a carb-containing meal; avoid stacking with blood-sugar Rx without a doctor.',
+    goal: 'Blood Sugar & Metabolism',
+    evidence: 'Strong',
+    summary: 'Plant alkaloid with strong clinical evidence for improving insulin sensitivity and lowering fasting blood glucose and LDL cholesterol.',
+    examineUrl: 'https://examine.com/supplements/berberine/',
+    pubmedUrl: 'https://pubmed.ncbi.nlm.nih.gov/?term=berberine+glucose+meta-analysis',
+    isHerbalLiver: true,
+    organs: {
+      brain: { level: 'low', note: 'Indirectly steadies energy via smoother blood glucose.' },
+      stomach: { level: 'moderate', note: 'Can cause cramping if taken without food.' },
+      gut: { level: 'moderate', note: 'Has antimicrobial effects; may alter stool consistency initially.' },
+      liver: { level: 'moderate', note: 'Activates AMPK in liver and inhibits CYP450 enzymes—watch Rx interactions.' },
+      kidneys: { level: 'low', note: 'Low direct renal load.' }
+    }
+  },
+  vitamin_c: {
+    key: 'vitamin_c',
+    name: 'Vitamin C',
+    defaultForm: 'Ascorbic Acid / Liposomal',
+    defaultDose: 500,
+    defaultUnit: 'mg',
+    idealBlock: 'block_waking',
+    foodRule: 'Water-soluble; boosts Iron absorption when taken together.',
+    goal: 'Immunity & Collagen',
+    evidence: 'Strong',
+    summary: 'Essential antioxidant required for collagen synthesis, immune cell function, and dramatically enhancing non-heme iron absorption.',
+    examineUrl: 'https://examine.com/supplements/vitamin-c/',
+    pubmedUrl: 'https://pubmed.ncbi.nlm.nih.gov/?term=vitamin+c+immune+iron+absorption',
+    organs: {
+      brain: { level: 'low', note: 'Acts as an antioxidant.' },
+      stomach: { level: 'low', note: 'Buffered or liposomal forms prevent acidity.' },
+      gut: { level: 'low', note: 'Doses above 1000–2000 mg at once can cause loose stools.' },
+      liver: { level: 'low', note: 'Low hepatic load.' },
+      kidneys: { level: 'low', note: 'Very high chronic doses (>2000 mg/day) may increase oxalate stone risk.' }
+    }
+  },
+  l_theanine: {
+    key: 'l_theanine',
+    name: 'L-Theanine',
+    defaultForm: 'Suntheanine',
+    defaultDose: 200,
+    defaultUnit: 'mg',
+    idealBlock: 'block_waking',
+    foodRule: 'Great paired with morning coffee to smooth out jitters, or before bed for calm.',
+    goal: 'Calm Focus',
+    evidence: 'Moderate',
+    summary: 'Amino acid found in green tea that promotes alpha brain waves, reducing caffeine jitters while sharpening attention without causing drowsiness.',
+    examineUrl: 'https://examine.com/supplements/theanine/',
+    pubmedUrl: 'https://pubmed.ncbi.nlm.nih.gov/?term=l-theanine+caffeine+attention',
+    organs: {
+      brain: { level: 'supportive', note: 'Promotes relaxed alertness and smooths caffeine stimulation.' },
+      stomach: { level: 'low', note: 'Very gentle even on an empty stomach.' },
+      gut: { level: 'low', note: 'No known GI burden.' },
+      liver: { level: 'low', note: 'Very low hepatic workload.' },
+      kidneys: { level: 'low', note: 'Very low renal load.' }
+    }
+  }
+};
+
+// ============================================================================
+// 2. DIGITAL FILING CABINET (4-Drawer Clean JSON State + LocalStorage)
+// ============================================================================
+const STORAGE_KEY = 'suppsafe_cycle1_v1';
+
+function getTodayISO() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function getDefaultState() {
+  return {
+    profile: {
+      age: 34,
+      sex: 'Male',
+      weightKg: 78,
+      goals: ['Sleep', 'Focus', 'Longevity'],
+      medications: []
+    },
+    stack: [
+      {
+        id: 'supp_1',
+        libKey: 'l_tyrosine',
+        name: 'L-Tyrosine',
+        brand: 'NOW Foods',
+        form: 'Free-Form Amino Acid',
+        dose: 500,
+        unit: 'mg',
+        cycling: 'daily',
+        blockId: 'block_waking'
+      },
+      {
+        id: 'supp_2',
+        libKey: 'vitamin_d3',
+        name: 'Vitamin D3',
+        brand: 'Thorne',
+        form: 'Cholecalciferol (Softgel)',
+        dose: 4000,
+        unit: 'IU',
+        cycling: 'daily',
+        blockId: 'block_first_meal'
+      },
+      {
+        id: 'supp_3',
+        libKey: 'vitamin_k2',
+        name: 'Vitamin K2',
+        brand: 'Sports Research',
+        form: 'MK-7 (Menaquinone-7)',
+        dose: 100,
+        unit: 'mcg',
+        cycling: 'daily',
+        blockId: 'block_first_meal'
+      },
+      {
+        id: 'supp_4',
+        libKey: 'creatine',
+        name: 'Creatine Monohydrate',
+        brand: 'Creapure',
+        form: 'Micronized Monohydrate',
+        dose: 5,
+        unit: 'g',
+        cycling: 'workout_only',
+        blockId: 'block_pre_workout'
+      },
+      {
+        id: 'supp_5',
+        libKey: 'zinc',
+        name: 'Zinc',
+        brand: 'Thorne',
+        form: 'Picolinate',
+        dose: 15,
+        unit: 'mg',
+        cycling: 'daily',
+        blockId: 'block_first_meal'
+      },
+      {
+        id: 'supp_6',
+        libKey: 'iron',
+        name: 'Iron',
+        brand: 'Solgar',
+        form: 'Bisglycinate (Gentle)',
+        dose: 25,
+        unit: 'mg',
+        cycling: 'daily',
+        blockId: 'block_first_meal'
+      },
+      {
+        id: 'supp_7',
+        libKey: 'ashwagandha',
+        name: 'Ashwagandha',
+        brand: 'Nootropics Depot',
+        form: 'KSM-66 Root Extract',
+        dose: 600,
+        unit: 'mg',
+        cycling: '5on_2off',
+        blockId: 'block_dinner'
+      },
+      {
+        id: 'supp_8',
+        libKey: 'magnesium_glycinate',
+        name: 'Magnesium Glycinate',
+        brand: 'Pure Encapsulations',
+        form: 'Bisglycinate Chelate',
+        dose: 300,
+        unit: 'mg',
+        cycling: 'daily',
+        blockId: 'block_before_bed'
+      }
+    ],
+    daily_logs: {},
+    settings: {
+      storageMode: 'local_production',
+      customApiKey: '',
+      futureCloud: 'google_drive',
+      futureSelfHost: 'qnap_ts464_docker_tailscale'
+    },
+    lastAiAudit: null
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.profile && Array.isArray(parsed.stack)) {
+        if (!parsed.daily_logs) parsed.daily_logs = {};
+        if (!Array.isArray(parsed.profile.goals)) parsed.profile.goals = [];
+        if (!Array.isArray(parsed.profile.medications)) parsed.profile.medications = [];
+        if (!parsed.settings) {
+          parsed.settings = {
+            storageMode: 'local_production',
+            customApiKey: '',
+            futureCloud: 'google_drive',
+            futureSelfHost: 'qnap_ts464_docker_tailscale'
+          };
+        }
+        return parsed;
+      }
+    }
+  } catch (e) {
+    // Fallback to clean default state if storage is unavailable or corrupted
+  }
+  return getDefaultState();
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    // Ignore storage quota or sandbox restrictions
+  }
+}
+
+let state = loadState();
+let currentTab = 'today';
+let expandedOrgan = null;
+let isAiAuditRunning = false;
+
+function getTodayLog() {
+  const today = getTodayISO();
+  if (!state.daily_logs[today]) {
+    state.daily_logs[today] = { workoutDay: false, checked: [], checkin: null };
+  }
+  return state.daily_logs[today];
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+}
+
+function escHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function matchLibraryKey(name) {
+  const n = String(name || '').toLowerCase();
+  if (!n) return null;
+  if (n.includes('vitamin d') || n.includes('cholecalciferol') || /\bd3\b/.test(n)) return 'vitamin_d3';
+  if (n.includes('vitamin k2') || n.includes('mk-7') || n.includes('menaquinone') || /\bk2\b/.test(n)) return 'vitamin_k2';
+  if (n.includes('magnesium')) return 'magnesium_glycinate';
+  if (n.includes('zinc')) return 'zinc';
+  if (/\biron\b/.test(n) || n.includes('ferrous') || n.includes('ferritin')) return 'iron';
+  if (n.includes('ashwagandha') || n.includes('withania') || n.includes('ksm-66')) return 'ashwagandha';
+  if (n.includes('tyrosine')) return 'l_tyrosine';
+  if (n.includes('creatine')) return 'creatine';
+  if (n.includes('omega') || n.includes('fish oil') || n.includes('epa') || n.includes('dha')) return 'omega3';
+  if (n.includes('curcumin') || n.includes('turmeric')) return 'curcumin';
+  if (n.includes('berberine')) return 'berberine';
+  if (n.includes('vitamin c') || n.includes('ascorbic')) return 'vitamin_c';
+  if (n.includes('theanine')) return 'l_theanine';
+  return null;
+}
+
+function getSuppCompounds(supp) {
+  if (Array.isArray(supp.ingredients) && supp.ingredients.length > 0) {
+    return supp.ingredients.map(c => ({
+      name: c.name || '',
+      form: c.form || '',
+      dose: c.dose ?? 0,
+      unit: c.unit || 'mg',
+      libKey: c.libKey || matchLibraryKey(c.name)
+    }));
+  }
+  return [{
+    name: supp.name || '',
+    form: supp.form || '',
+    dose: supp.dose ?? 0,
+    unit: supp.unit || 'mg',
+    libKey: supp.libKey || matchLibraryKey(supp.name)
+  }];
+}
+
+function getLibInfo(supp) {
+  if (supp.aiData && supp.aiData.summary) {
+    const q = encodeURIComponent(supp.name || '');
+    return {
+      key: supp.libKey || 'custom_ai',
+      name: supp.name,
+      idealBlock: supp.aiData.idealBlock || supp.blockId || 'block_first_meal',
+      foodRule: supp.aiData.foodRule || 'Follow bottle directions and review with AI Audit.',
+      goal: supp.aiData.goal || 'General Health',
+      evidence: supp.aiData.evidence || 'Moderate',
+      summary: supp.aiData.summary,
+      isHerbalLiver: !!supp.aiData.isHerbalLiver,
+      examineUrl: `https://examine.com/search/?q=${q}`,
+      pubmedUrl: `https://pubmed.ncbi.nlm.nih.gov/?term=${q}+supplement`,
+      organs: supp.aiData.organs || {
+        brain: { level: 'low', note: 'Evaluated by AI.' },
+        stomach: { level: 'low', note: 'Evaluated by AI.' },
+        gut: { level: 'low', note: 'Evaluated by AI.' },
+        liver: { level: 'low', note: 'Evaluated by AI.' },
+        kidneys: { level: 'low', note: 'Evaluated by AI.' }
+      }
+    };
+  }
+  const key = supp.libKey || matchLibraryKey(supp.name);
+  if (key && SCIENCE_LIBRARY[key]) {
+    return SCIENCE_LIBRARY[key];
+  }
+  const q = encodeURIComponent(supp.name || '');
+  return {
+    key: 'custom',
+    name: supp.name,
+    idealBlock: supp.blockId || 'block_first_meal',
+    foodRule: 'Take with water; run Deep AI Audit for custom timing & interaction checks.',
+    goal: 'Custom Protocol',
+    evidence: 'Emerging',
+    summary: 'Custom supplement entry. Use the Examine.com / PubMed buttons below or tap Deep AI Audit in Safety & Body for an evidence-based review.',
+    isHerbalLiver: false,
+    examineUrl: `https://examine.com/search/?q=${q}`,
+    pubmedUrl: `https://pubmed.ncbi.nlm.nih.gov/?term=${q}+supplement`,
+    organs: {
+      brain: { level: 'none', note: 'No built-in data; run Deep AI Audit.' },
+      stomach: { level: 'low', note: 'Take with food if sensitive.' },
+      gut: { level: 'none', note: 'No built-in data.' },
+      liver: { level: 'low', note: 'Run Deep AI Audit to check liver load.' },
+      kidneys: { level: 'none', note: 'No built-in data.' }
+    }
+  };
+}
+
+function formatQualityBadge(rating) {
+  const r = String(rating || 'Unknown').toLowerCase();
+  if (r.includes('high') || r.includes('verified') || r.includes('strong')) {
+    return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  }
+  if (r.includes('mod') || r.includes('partial') || r.includes('mixed')) {
+    return 'bg-amber-50 text-amber-800 border-amber-200';
+  }
+  if (r.includes('low') || r.includes('none') || r.includes('poor')) {
+    return 'bg-red-50 text-red-700 border-red-200';
+  }
+  return 'bg-slate-100 text-slate-600 border-slate-200';
+}
+
+function renderQualityAuditCard(qa, showRefreshBtn, suppId) {
+  if (!qa) {
+    return `
+      <div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-3 flex items-center justify-between gap-2">
+        <div>
+          <p class="text-[11px] font-bold text-slate-700">Brand Quality & Bioavailability Audit</p>
+          <p class="text-[10px] text-slate-500">Not audited yet. Check brand reputation, 3rd-party tests & compound forms.</p>
+        </div>
+        ${showRefreshBtn ? `<button type="button" onclick="runSingleQualityAudit('${escHtml(suppId || '')}')" class="shrink-0 px-2.5 py-1.5 bg-slate-900 text-white rounded-lg text-[11px] font-semibold">Audit Now</button>` : ''}
+      </div>
+    `;
+  }
+
+  const bq = qa.brandQuality || { rating: 'Unknown', note: 'No brand data available.' };
+  const tp = qa.thirdPartyTesting || { status: 'Unknown', certifications: [], note: 'No testing info found.' };
+  const bio = qa.bioavailability || { rating: 'Unknown', note: 'No bioavailability data available.' };
+  const certs = Array.isArray(tp.certifications) && tp.certifications.length > 0
+    ? `<div class="flex flex-wrap gap-1 mt-1.5">${tp.certifications.map(c => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-700 font-medium">${escHtml(c)}</span>`).join('')}</div>`
+    : '';
+
+  return `
+    <div class="bg-slate-50 border border-slate-200/90 rounded-xl p-3 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">🔬 Quality & Bioavailability Audit</span>
+        ${showRefreshBtn ? `<button type="button" onclick="runSingleQualityAudit('${escHtml(suppId || '')}')" class="text-[10px] font-semibold text-teal-700 hover:underline">Re-check ↻</button>` : ''}
+      </div>
+
+      <div class="space-y-2 text-[11px]">
+        <div class="bg-white rounded-lg p-2.5 border border-slate-100">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-800">Brand Quality</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${formatQualityBadge(bq.rating)}">${escHtml(bq.rating || 'Unknown')}</span>
+          </div>
+          <p class="text-slate-600 mt-1 leading-snug">${escHtml(bq.note || '')}</p>
+        </div>
+
+        <div class="bg-white rounded-lg p-2.5 border border-slate-100">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-800">3rd-Party Testing</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${formatQualityBadge(tp.status)}">${escHtml(tp.status || 'Unknown')}</span>
+          </div>
+          <p class="text-slate-600 mt-1 leading-snug">${escHtml(tp.note || '')}</p>
+          ${certs}
+        </div>
+
+        <div class="bg-white rounded-lg p-2.5 border border-slate-100">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-800">Bioavailability</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${formatQualityBadge(bio.rating)}">${escHtml(bio.rating || 'Unknown')}</span>
+          </div>
+          <p class="text-slate-600 mt-1 leading-snug">${escHtml(bio.note || '')}</p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// 2B. REAL GEMINI AI BRAIN (Vision OCR, Grounded URL Lookup, Deep Safety Audit)
+// ============================================================================
+const GEMINI_MODEL = 'gemini-3-flash-preview';
+
+async function callGeminiAPI(payload) {
+  // Leave empty string when running inside Preview; standalone hosting reads saved key from Profile.
+  const apiKey = (state.settings && state.settings.customApiKey) ? state.settings.customApiKey.trim() : '';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const delays = [1000, 2000, 4000, 8000, 16000];
+  let lastError = null;
+
+  for (let attempt = 0; attempt <= delays.length; attempt++) {
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (response.status === 429 || response.status >= 500) {
+        if (attempt < delays.length) {
+          await new Promise(r => setTimeout(r, delays[attempt]));
+          continue;
+        }
+      }
+
+      const result = await response.json();
+      if (!response.ok) {
+        const msg = result?.error?.message || `API error (${response.status})`;
+        throw new Error(msg);
+      }
+
+      const candidate = result?.candidates?.[0];
+      const parts = candidate?.content?.parts || [];
+      const text = parts.map(p => p.text || '').join('').trim();
+      if (!text) {
+        throw new Error('Empty response from Gemini AI. Please try again.');
+      }
+
+      let sources = [];
+      const gm = candidate?.groundingMetadata;
+      if (gm) {
+        if (Array.isArray(gm.groundingAttributions)) {
+          gm.groundingAttributions.forEach(a => {
+            if (a.web?.uri && a.web?.title) sources.push({ uri: a.web.uri, title: a.web.title });
+          });
+        }
+        if (Array.isArray(gm.groundingChunks)) {
+          gm.groundingChunks.forEach(c => {
+            if (c.web?.uri) sources.push({ uri: c.web.uri, title: c.web.title || c.web.uri });
+          });
+        }
+      }
+      // Deduplicate sources by URI
+      const seen = new Set();
+      sources = sources.filter(s => {
+        if (seen.has(s.uri)) return false;
+        seen.add(s.uri);
+        return true;
+      });
+
+      return { text, sources };
+    } catch (err) {
+      lastError = err;
+      const isNetworkErr = err.name === 'TypeError' || String(err.message).toLowerCase().includes('fetch');
+      if (isNetworkErr && attempt < delays.length) {
+        await new Promise(r => setTimeout(r, delays[attempt]));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastError || new Error('Unable to reach Gemini AI.');
+}
+
+function extractJsonObject(rawText) {
+  let cleaned = String(rawText || '').trim();
+  cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start === -1 || end === -1 || end <= start) {
+    throw new Error('Could not parse structured data from AI response.');
+  }
+  return JSON.parse(cleaned.slice(start, end + 1));
+}
+
+function fileToResizedBase64(file, maxDim = 1024) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read image file.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image format.'));
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        resolve(dataUrl.split(',')[1]);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// ============================================================================
+// 3. SAFETY, ORGAN IMPACT & PROTOCOL OPTIMIZER ENGINE (Layer 1 + Layer 2)
+// ============================================================================
+function isScheduledToday(supp, workoutDay) {
+  if (supp.cycling === 'paused') return false;
+  if (supp.cycling === 'daily') return true;
+  if (supp.cycling === 'workout_only') return !!workoutDay;
+  const now = new Date();
+  const dayOfWeek = now.getDay(); // 0=Sun, 6=Sat
+  if (supp.cycling === '5on_2off') return dayOfWeek >= 1 && dayOfWeek <= 5;
+  if (supp.cycling === 'every_other_day') {
+    const dayNum = Math.floor(now.getTime() / 86400000);
+    return dayNum % 2 === 0;
+  }
+  return true;
+}
+
+function analyzeStack() {
+  const activeStack = state.stack.filter(s => s.cycling !== 'paused');
+  const conflicts = [];
+  const synergies = [];
+  const rxAlerts = [];
+  const foodRules = [];
+
+  // Flatten single & multi-ingredient supplements so every active compound is checked
+  const activeCompounds = [];
+  activeStack.forEach(s => {
+    const compounds = getSuppCompounds(s);
+    compounds.forEach(c => {
+      activeCompounds.push({
+        parent: s,
+        blockId: s.blockId,
+        name: c.name || s.name,
+        brand: s.brand,
+        dose: Number(c.dose) || 0,
+        unit: c.unit || s.unit,
+        libKey: c.libKey || matchLibraryKey(c.name) || s.libKey
+      });
+    });
+  });
+
+  const findByKey = (k) => activeCompounds.find(c => c.libKey === k);
+
+  const zinc = findByKey('zinc');
+  const iron = findByKey('iron');
+  const d3 = findByKey('vitamin_d3');
+  const k2 = findByKey('vitamin_k2');
+  const mag = findByKey('magnesium_glycinate');
+  const vitC = findByKey('vitamin_c');
+  const ashwa = findByKey('ashwagandha');
+  const tyrosine = findByKey('l_tyrosine');
+  const omega3 = findByKey('omega3');
+  const curcumin = findByKey('curcumin');
+  const berberine = findByKey('berberine');
+  const theanine = findByKey('l_theanine');
+
+  // 0. Check for Duplicate Compounds across separate bottles
+  const compoundMap = {};
+  activeCompounds.forEach(c => {
+    const norm = c.name.trim().toLowerCase();
+    if (!norm) return;
+    if (!compoundMap[norm]) compoundMap[norm] = [];
+    if (!compoundMap[norm].some(x => x.parent.id === c.parent.id)) {
+      compoundMap[norm].push(c);
+    }
+  });
+  Object.keys(compoundMap).forEach(norm => {
+    if (compoundMap[norm].length > 1) {
+      const list = compoundMap[norm];
+      const names = list.map(x => `${x.parent.name} (${x.dose}${x.unit})`).join(' + ');
+      conflicts.push({
+        title: `Duplicate Ingredient: ${list[0].name}`,
+        desc: `Found in multiple products: ${names}. Verify your combined daily dose stays within safe upper limits.`
+      });
+    }
+  });
+
+  // 1. Supplement vs Supplement Conflicts
+  if (zinc && iron && zinc.blockId === iron.blockId) {
+    conflicts.push({
+      title: 'Zinc & Iron Compete for Absorption',
+      desc: `Both ${zinc.parent.name} and ${iron.parent.name} are scheduled in the same block. High mineral overlap reduces uptake by up to 40%. Separate by 2–4+ hours (tap Auto-Optimize).`
+    });
+  }
+  if (zinc && zinc.unit === 'mg' && zinc.dose >= 30) {
+    conflicts.push({
+      title: 'High-Dose Zinc Copper Watch',
+      desc: `Taking ${zinc.dose} mg of Zinc daily long-term can deplete Copper. Consider 15 mg or pairing with 1–2 mg Copper.`
+    });
+  }
+  if (d3 && (d3.blockId === 'block_dinner' || d3.blockId === 'block_before_bed')) {
+    conflicts.push({
+      title: 'Late Vitamin D3 May Affect Sleep',
+      desc: 'Vitamin D3 taken in the evening can suppress melatonin in sensitive individuals. Move to With First Meal.'
+    });
+  }
+  if (tyrosine && (tyrosine.blockId === 'block_dinner' || tyrosine.blockId === 'block_before_bed')) {
+    conflicts.push({
+      title: 'Stimulating Amino Acid Late in Day',
+      desc: 'L-Tyrosine supports dopamine/norepinephrine and may interfere with falling asleep if taken late.'
+    });
+  }
+  if (zinc && zinc.blockId === 'block_waking') {
+    conflicts.push({
+      title: 'Zinc on an Empty Stomach',
+      desc: 'Zinc frequently triggers nausea when taken without food. Move to With First Meal or With Dinner.'
+    });
+  }
+  if (ashwa && ashwa.parent.cycling === 'daily') {
+    conflicts.push({
+      title: 'Consider Cycling Ashwagandha',
+      desc: 'Continuous daily Ashwagandha can occasionally cause tolerance or emotional blunting. Try 5 Days On / 2 Off.'
+    });
+  }
+
+  // 2. Synergies / Maximization
+  if (d3 && k2) {
+    if (d3.blockId === k2.blockId) {
+      synergies.push({
+        title: 'Vitamin D3 + K2 Paired Together',
+        desc: 'Great synergy: D3 increases calcium absorption while K2 (MK-7) helps direct calcium into bones rather than soft tissue.'
+      });
+    } else {
+      synergies.push({
+        title: 'Pair Vitamin D3 & K2 in Same Meal',
+        desc: 'Both are fat-soluble partners—taking them together with your first meal simplifies your routine and improves absorption.'
+      });
+    }
+  }
+  if (iron && vitC) {
+    if (iron.blockId === vitC.blockId) {
+      synergies.push({
+        title: 'Iron + Vitamin C Absorption Boost',
+        desc: 'Vitamin C significantly enhances non-heme iron absorption in the gut.'
+      });
+    } else {
+      synergies.push({
+        title: 'Move Vitamin C with Iron',
+        desc: 'Taking Vitamin C in the same block as Iron can noticeably increase iron uptake.'
+      });
+    }
+  }
+  if (omega3 && omega3.blockId === 'block_first_meal') {
+    synergies.push({
+      title: 'Fat-Soluble Meal Matrix',
+      desc: 'Omega-3 fish oil provides dietary fat that enhances absorption of fat-soluble partners like Vitamin D3 and K2.'
+    });
+  }
+  if (theanine && theanine.blockId === 'block_waking') {
+    synergies.push({
+      title: 'L-Theanine + Morning Coffee',
+      desc: 'Pairs well with morning caffeine to sharpen focus while smoothing out jitters.'
+    });
+  }
+
+  // 3. Prescription Medication Checks
+  const meds = (state.profile.medications || []).map(m => m.toLowerCase());
+  if (meds.length > 0) {
+    meds.forEach(med => {
+      if ((med.includes('warfarin') || med.includes('coumadin') || med.includes('blood thinner') || med.includes('apixaban') || med.includes('aspirin')) && (k2 || omega3 || curcumin)) {
+        rxAlerts.push({
+          title: `Medication Alert: ${med}`,
+          desc: 'Vitamin K2 directly affects warfarin dosing, and high-dose Omega-3 or Curcumin can have mild blood-thinning effects. Confirm with your prescribing doctor.'
+        });
+      }
+      if ((med.includes('levothyroxine') || med.includes('synthroid') || med.includes('euthyrox') || med.includes('thyroid')) && (iron || zinc || mag || ashwa)) {
+        rxAlerts.push({
+          title: `Thyroid Med Timing: ${med}`,
+          desc: 'Iron, Magnesium, and Zinc bind thyroid medication in the gut—space them at least 4 hours apart. Ashwagandha may also alter thyroid hormone levels.'
+        });
+      }
+      if ((med.includes('ssri') || med.includes('sertraline') || med.includes('fluoxetine') || med.includes('escitalopram') || med.includes('lexapro') || med.includes('antidepressant')) && (ashwa || tyrosine)) {
+        rxAlerts.push({
+          title: `CNS Interaction Watch: ${med}`,
+          desc: 'Discuss adaptogens (Ashwagandha) and neurotransmitter precursors (L-Tyrosine) with your clinician when taking antidepressants.'
+        });
+      }
+      if ((med.includes('metformin') || med.includes('insulin') || med.includes('ozempic') || med.includes('semaglutide')) && berberine) {
+        rxAlerts.push({
+          title: `Blood Sugar Additive Effect: ${med}`,
+          desc: 'Berberine lowers blood glucose and can stack with diabetes medications—monitor closely with your doctor.'
+        });
+      }
+      if ((med.includes('statin') || med.includes('atorvastatin') || med.includes('rosuvastatin') || med.includes('amlodipine')) && (berberine || curcumin)) {
+        rxAlerts.push({
+          title: `Liver Enzyme (CYP450) Watch: ${med}`,
+          desc: 'Berberine and Curcumin+Piperine can alter liver enzyme metabolism of prescription drugs. Check with your pharmacist.'
+        });
+      }
+    });
+  }
+
+  // 4. Food & Caffeine Rules
+  if (iron) {
+    foodRules.push('Keep Iron 60 mins away from coffee or black/green tea (tannins block up to 60% of iron absorption).');
+  }
+  if (d3 || k2 || omega3 || curcumin) {
+    foodRules.push('Fat-soluble compounds (D3, K2, Omega-3, Curcumin) absorb dramatically better with a meal containing healthy fats.');
+  }
+  if (tyrosine) {
+    foodRules.push('Take L-Tyrosine on an empty stomach 30 mins before protein meals so amino acids do not compete for brain transport.');
+  }
+
+  // 5. 5-Organ Impact Map (Brain, Stomach, Gut, Liver, Kidneys)
+  const organKeys = ['brain', 'stomach', 'gut', 'liver', 'kidneys'];
+  const organLabels = {
+    brain: { name: 'Brain', icon: '🧠' },
+    stomach: { name: 'Stomach', icon: '🍽️' },
+    gut: { name: 'Gut', icon: '🦠' },
+    liver: { name: 'Liver', icon: '🫁' },
+    kidneys: { name: 'Kidneys', icon: '💧' }
+  };
+
+  let herbalLiverCount = 0;
+  activeStack.forEach(s => {
+    const info = getLibInfo(s);
+    const hasHerbalCompound = getSuppCompounds(s).some(c => c.libKey && SCIENCE_LIBRARY[c.libKey]?.isHerbalLiver);
+    if (info.isHerbalLiver || hasHerbalCompound) herbalLiverCount++;
+  });
+
+  const organMap = {};
+  organKeys.forEach(ok => {
+    const items = [];
+    let watchCount = 0;
+    let modCount = 0;
+    let supportCount = 0;
+
+    activeStack.forEach(s => {
+      const info = getLibInfo(s);
+      let o = info.organs && info.organs[ok];
+      // If multi-ingredient without custom aiData, synthesize from matched library compounds
+      if (!s.aiData && getSuppCompounds(s).length > 1) {
+        const matchedNotes = [];
+        let worst = 'none';
+        const rank = { none: 0, low: 1, supportive: 2, moderate: 3, watch: 4 };
+        getSuppCompounds(s).forEach(c => {
+          const libO = c.libKey && SCIENCE_LIBRARY[c.libKey]?.organs?.[ok];
+          if (libO && libO.level !== 'none') {
+            matchedNotes.push(`${c.name}: ${libO.note}`);
+            if (rank[libO.level] > rank[worst]) worst = libO.level;
+          }
+        });
+        if (matchedNotes.length > 0) {
+          o = { level: worst, note: matchedNotes.join(' ') };
+        }
+      }
+      if (o && o.level !== 'none') {
+        items.push({ suppName: s.name, brand: s.brand, level: o.level, note: o.note });
+        if (o.level === 'watch') watchCount++;
+        if (o.level === 'moderate') modCount++;
+        if (o.level === 'supportive') supportCount++;
+      }
+    });
+
+    let status = 'Low Load';
+    let badgeClass = 'bg-slate-100 text-slate-600 border-slate-200';
+    let extraNote = '';
+
+    if (ok === 'liver' && herbalLiverCount >= 2) {
+      status = 'Watch';
+      badgeClass = 'bg-amber-50 text-amber-800 border-amber-200';
+      extraNote = `${herbalLiverCount} concentrated herbal extracts stacked—monitor liver workload and consider cycling.`;
+    } else if (watchCount > 0 || modCount >= 2) {
+      status = 'Watch';
+      badgeClass = 'bg-amber-50 text-amber-800 border-amber-200';
+    } else if (modCount === 1) {
+      status = 'Moderate';
+      badgeClass = 'bg-sky-50 text-sky-700 border-sky-200';
+    } else if (supportCount > 0) {
+      status = 'Supportive';
+      badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    }
+
+    organMap[ok] = {
+      key: ok,
+      name: organLabels[ok].name,
+      icon: organLabels[ok].icon,
+      status,
+      badgeClass,
+      items,
+      extraNote
+    };
+  });
+
+  return { conflicts, synergies, rxAlerts, foodRules, organMap };
+}
+
+function autoOptimizeSchedule() {
+  let moved = 0;
+  state.stack.forEach(s => {
+    if (s.cycling === 'paused') return;
+    const info = getLibInfo(s);
+    if (info && info.idealBlock && s.blockId !== info.idealBlock) {
+      s.blockId = info.idealBlock;
+      moved++;
+    }
+  });
+
+  // Double-check Zinc & Iron separation
+  const zincSupp = state.stack.find(s => s.cycling !== 'paused' && getSuppCompounds(s).some(c => c.libKey === 'zinc'));
+  const ironSupp = state.stack.find(s => s.cycling !== 'paused' && getSuppCompounds(s).some(c => c.libKey === 'iron'));
+  if (zincSupp && ironSupp && zincSupp.id !== ironSupp.id && zincSupp.blockId === ironSupp.blockId) {
+    zincSupp.blockId = 'block_dinner';
+    ironSupp.blockId = 'block_waking';
+    moved++;
+  }
+
+  saveState();
+  render();
+  if (moved > 0) {
+    showToast(`Optimized! Moved ${moved} supplement${moved > 1 ? 's' : ''} to safer/stronger time blocks.`);
+  } else {
+    showToast('Your daily schedule is already optimally timed!');
+  }
+}
+
+async function runDeepAiAudit() {
+  const activeStack = state.stack.filter(s => s.cycling !== 'paused');
+  if (activeStack.length === 0) {
+    showToast('Add at least one active supplement first');
+    return;
+  }
+  if (isAiAuditRunning) return;
+
+  isAiAuditRunning = true;
+  render();
+
+  try {
+    const stackSummary = activeStack.map(s => {
+      const bLabel = HABIT_BLOCKS.find(b => b.id === s.blockId)?.label || s.blockId;
+      const compounds = getSuppCompounds(s);
+      if (compounds.length > 1) {
+        const compList = compounds.map(c => `${c.name}${c.form ? ' (' + c.form + ')' : ''}: ${c.dose} ${c.unit}`).join('; ');
+        return `- ${s.name} [Multi-Ingredient by ${s.brand || 'Generic'}, Serving: ${s.servingSize || '1 serving'}], Cycling: ${s.cycling}, Scheduled: ${bLabel}\n    Active Compounds: ${compList}`;
+      }
+      return `- ${s.name} (${s.brand || 'Generic'}, ${s.form || 'Standard'}): ${s.dose} ${s.unit}, Cycling: ${s.cycling}, Scheduled: ${bLabel}`;
+    }).join('\n');
+
+    const prompt = `You are a clinical pharmacology and evidence-based nutrition assistant. Audit this user's supplement protocol using reliable scientific sources (Examine.com, PubMed, NIH ODS).
+
+User Context:
+- Age: ${state.profile.age || 'N/A'}, Sex: ${state.profile.sex || 'N/A'}, Weight: ${state.profile.weightKg || 'N/A'} kg
+- Health Goals: ${(state.profile.goals || []).join(', ') || 'General Wellness'}
+- Prescription Medications: ${(state.profile.medications || []).join(', ') || 'None listed'}
+
+Active Supplement Stack:
+${stackSummary}
+
+Return ONLY a valid JSON object (no markdown fences or extra text) with this exact structure:
+{
+  "overallVerdict": "1-2 sentence clinical plain-English summary of safety, synergy, and efficacy for their goals.",
+  "criticalAlerts": ["Short actionable warning about any conflict, duplicate compound across multi-ingredient blends, high upper-limit dose, or Rx interaction. Empty array if none."],
+  "timingImprovements": ["Short specific timing or food/caffeine optimization tip."],
+  "organNotes": {
+    "brain": "1 concise sentence on net brain/CNS impact",
+    "stomach": "1 concise sentence on stomach tolerance",
+    "gut": "1 concise sentence on gut/absorption competition",
+    "liver": "1 concise sentence on liver/CYP450/herbal load",
+    "kidneys": "1 concise sentence on renal clearance"
+  }
+}`;
+
+    const payload = {
+      contents: [{ parts: [{ text: prompt }] }],
+      tools: [{ google_search: {} }]
+    };
+
+    const { text, sources } = await callGeminiAPI(payload);
+    const parsed = extractJsonObject(text);
+
+    state.lastAiAudit = {
+      overallVerdict: parsed.overallVerdict || 'Audit completed.',
+      criticalAlerts: Array.isArray(parsed.criticalAlerts) ? parsed.criticalAlerts : [],
+      timingImprovements: Array.isArray(parsed.timingImprovements) ? parsed.timingImprovements : [],
+      organNotes: parsed.organNotes || {},
+      sources: sources || [],
+      timestamp: new Date().toLocaleString()
+    };
+    saveState();
+    showToast('Deep AI Safety Audit complete!');
+  } catch (err) {
+    showToast('AI Audit failed: ' + err.message);
+  } finally {
+    isAiAuditRunning = false;
+    render();
+  }
+}
+
+// ============================================================================
+// 4. MODAL SYSTEM
+// ============================================================================
+function openModal(title, bodyHtml, footerHtml) {
+  const root = document.getElementById('modal-root');
+  if (!root) return;
+  root.innerHTML = `
+    <div class="w-full max-w-[440px] bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[88vh] flex flex-col animate-slide-up overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 shrink-0">
+        <h3 class="text-sm font-bold text-slate-900 truncate pr-2">${title}</h3>
+        <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm font-bold shrink-0">✕</button>
+      </div>
+      <div class="px-5 py-4 overflow-y-auto flex-1">${bodyHtml}</div>
+      ${footerHtml ? `<div class="px-5 py-3.5 border-t border-slate-100 bg-slate-50/70 shrink-0">${footerHtml}</div>` : ''}
+    </div>
+  `;
+  root.classList.remove('hidden');
+}
+
+function closeModal() {
+  const root = document.getElementById('modal-root');
+  if (!root) return;
+  root.classList.add('hidden');
+  root.innerHTML = '';
+}
+
+function showAiLoadingModal(title, subtitle) {
+  openModal(
+    title,
+    `<div class="py-8 flex flex-col items-center text-center space-y-3">
+      <div class="spinner"></div>
+      <p class="text-xs font-semibold text-slate-700">${subtitle}</p>
+      <p class="text-[11px] text-slate-400 max-w-[280px]">Checking reliable scientific databases and label composition with Gemini AI...</p>
+    </div>`,
+    ''
+  );
+}
+
+// Close modal if tapping dark backdrop
+document.addEventListener('click', function(e) {
+  const root = document.getElementById('modal-root');
+  if (e.target === root) {
+    closeModal();
+  }
+});
+
+// ============================================================================
+// 5. NAVIGATION & MAIN RENDER LOOP
+// ============================================================================
+function switchTab(tab) {
+  currentTab = tab;
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function render() {
+  const analysis = analyzeStack();
+
+  // Update bottom navigation styling
+  const tabs = ['today', 'stack', 'safety', 'profile'];
+  tabs.forEach(t => {
+    const btn = document.getElementById('nav-' + t);
+    if (!btn) return;
+    if (t === currentTab) {
+      btn.classList.add('text-teal-700', 'bg-teal-50/80');
+      btn.classList.remove('text-slate-400');
+    } else {
+      btn.classList.remove('text-teal-700', 'bg-teal-50/80');
+      btn.classList.add('text-slate-400');
+    }
+  });
+
+  // Safety amber dot indicator
+  const badgeDot = document.getElementById('safety-badge-dot');
+  if (badgeDot) {
+    const hasWarnings = analysis.conflicts.length > 0 || analysis.rxAlerts.length > 0 ||
+      Object.values(analysis.organMap).some(o => o.status === 'Watch');
+    badgeDot.classList.toggle('hidden', !hasWarnings);
+  }
+
+  if (currentTab === 'today') renderToday(analysis);
+  else if (currentTab === 'stack') renderStack();
+  else if (currentTab === 'safety') renderSafety(analysis);
+  else if (currentTab === 'profile') renderProfile();
+}
+
+// ============================================================================
+// SCREEN 1: TODAY (Daily Schedule, Smart Cycling & Compact Check-in)
+// ============================================================================
+function toggleWorkoutDay() {
+  const log = getTodayLog();
+  log.workoutDay = !log.workoutDay;
+  saveState();
+  render();
+  showToast(log.workoutDay ? 'Workout Day ON — showing workout-only supplements' : 'Workout Day OFF');
+}
+
+function toggleSuppCheck(id) {
+  const log = getTodayLog();
+  const idx = log.checked.indexOf(id);
+  if (idx === -1) log.checked.push(id);
+  else log.checked.splice(idx, 1);
+  saveState();
+  render();
+}
+
+function checkAllInBlock(blockId) {
+  const log = getTodayLog();
+  const todayItems = state.stack.filter(s => s.blockId === blockId && isScheduledToday(s, log.workoutDay));
+  const allChecked = todayItems.every(s => log.checked.includes(s.id));
+  todayItems.forEach(s => {
+    const idx = log.checked.indexOf(s.id);
+    if (allChecked) {
+      if (idx !== -1) log.checked.splice(idx, 1);
+    } else {
+      if (idx === -1) log.checked.push(s.id);
+    }
+  });
+  saveState();
+  render();
+}
+
+function openCheckinModal() {
+  const log = getTodayLog();
+  const c = log.checkin || { energy: 4, sleep: 4, focus: 4, note: '' };
+
+  const sliderRow = (id, label, val) => `
+    <div>
+      <div class="flex justify-between text-xs mb-1.5">
+        <span class="font-semibold text-slate-700">${label}</span>
+        <span id="val-${id}" class="font-bold text-teal-700">${val} / 5</span>
+      </div>
+      <div class="grid grid-cols-5 gap-1.5">
+        ${[1, 2, 3, 4, 5].map(n => `
+          <button type="button" onclick="setCheckinScore('${id}', ${n})" id="btn-${id}-${n}"
+            class="checkin-${id} py-2 rounded-xl text-xs font-bold border transition-all ${val === n ? 'bg-teal-600 text-white border-teal-600 shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200'}">${n}</button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  window._checkinDraft = { ...c };
+
+  openModal(
+    'How Do You Feel Today? (1–5)',
+    `<div class="space-y-4">
+      ${sliderRow('energy', '⚡ Energy Level', c.energy)}
+      ${sliderRow('sleep', '🌙 Sleep Quality', c.sleep)}
+      ${sliderRow('focus', '🎯 Mental Focus', c.focus)}
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Quick Note (optional)</label>
+        <input id="checkin-note" value="${escHtml(c.note || '')}" placeholder="e.g., Great sleep after magnesium, no afternoon crash" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl" />
+      </div>
+    </div>`,
+    `<button type="button" onclick="saveCheckin()" class="w-full py-2.5 bg-teal-600 text-white rounded-xl font-semibold text-sm">Save Daily Check-In</button>`
+  );
+}
+
+function setCheckinScore(field, val) {
+  if (!window._checkinDraft) window._checkinDraft = { energy: 4, sleep: 4, focus: 4, note: '' };
+  window._checkinDraft[field] = val;
+  const label = document.getElementById('val-' + field);
+  if (label) label.textContent = `${val} / 5`;
+  for (let n = 1; n <= 5; n++) {
+    const b = document.getElementById(`btn-${field}-${n}`);
+    if (!b) continue;
+    if (n === val) {
+      b.className = `checkin-${field} py-2 rounded-xl text-xs font-bold border transition-all bg-teal-600 text-white border-teal-600 shadow-sm`;
+    } else {
+      b.className = `checkin-${field} py-2 rounded-xl text-xs font-bold border transition-all bg-slate-50 text-slate-600 border-slate-200`;
+    }
+  }
+}
+
+function saveCheckin() {
+  const log = getTodayLog();
+  log.checkin = {
+    energy: window._checkinDraft?.energy || 4,
+    sleep: window._checkinDraft?.sleep || 4,
+    focus: window._checkinDraft?.focus || 4,
+    note: (document.getElementById('checkin-note')?.value || '').trim()
+  };
+  saveState();
+  closeModal();
+  render();
+  showToast('Daily check-in saved!');
+}
+
+function renderToday(analysis) {
+  const log = getTodayLog();
+  const dateLabel = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
+  const scheduledToday = state.stack.filter(s => isScheduledToday(s, log.workoutDay));
+  const hiddenCount = state.stack.length - scheduledToday.length;
+  const doneCount = scheduledToday.filter(s => log.checked.includes(s.id)).length;
+  const pct = scheduledToday.length > 0 ? Math.round((doneCount / scheduledToday.length) * 100) : 0;
+
+  document.getElementById('app-header').innerHTML = `
+    <div class="flex items-center justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base font-bold text-slate-900">Today</h1>
+          <span class="text-xs font-medium text-slate-400">· ${dateLabel}</span>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-0.5">${doneCount} of ${scheduledToday.length} taken (${pct}%)</p>
+      </div>
+      <button type="button" onclick="toggleWorkoutDay()" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition-all flex items-center gap-1.5 ${log.workoutDay ? 'bg-teal-600 text-white border-teal-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+        <span>🏋️</span>
+        <span>Workout Day</span>
+      </button>
+    </div>
+    <div class="mt-2.5 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+      <div class="h-full bg-teal-600 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+    </div>
+  `;
+
+  let html = '';
+
+  // Warning banner if conflicts or Rx alerts exist
+  const alertTotal = analysis.conflicts.length + analysis.rxAlerts.length;
+  if (alertTotal > 0) {
+    html += `
+      <button type="button" onclick="switchTab('safety')" class="w-full text-left bg-amber-50 border border-amber-200/90 rounded-2xl p-3.5 flex items-center justify-between gap-3 hover:bg-amber-100/70 transition-colors">
+        <div class="flex items-start gap-2.5">
+          <span class="text-base leading-none mt-0.5">⚠️</span>
+          <div>
+            <p class="text-xs font-bold text-amber-900">${alertTotal} Timing / Safety Alert${alertTotal > 1 ? 's' : ''} Detected</p>
+            <p class="text-[11px] text-amber-800/90 mt-0.5">${escHtml(analysis.conflicts[0]?.title || analysis.rxAlerts[0]?.title)} — tap to optimize</p>
+          </div>
+        </div>
+        <span class="text-amber-700 font-bold text-sm shrink-0">→</span>
+      </button>
+    `;
+  }
+
+  if (scheduledToday.length === 0) {
+    html += `
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-6 text-center space-y-2">
+        <p class="text-sm font-bold text-slate-700">No supplements scheduled for today</p>
+        <p class="text-xs text-slate-500">Add supplements in <b>My Stack</b> or toggle Workout Day if you have workout-only items.</p>
+        <button type="button" onclick="switchTab('stack')" class="mt-2 px-4 py-2 bg-teal-600 text-white rounded-xl text-xs font-semibold">Go to My Stack</button>
+      </div>
+    `;
+  } else {
+    HABIT_BLOCKS.forEach(block => {
+      const items = scheduledToday.filter(s => s.blockId === block.id);
+      if (items.length === 0) return;
+      const allDone = items.every(s => log.checked.includes(s.id));
+
+      html += `
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700">${block.label}</h2>
+              <p class="text-[10px] text-slate-400">${block.sub}</p>
+            </div>
+            <button type="button" onclick="checkAllInBlock('${block.id}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition-colors ${allDone ? 'bg-teal-50 text-teal-700 border-teal-200' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">
+              ${allDone ? '✓ All Done' : 'Check All'}
+            </button>
+          </div>
+          <div class="divide-y divide-slate-100">
+            ${items.map(s => {
+              const checked = log.checked.includes(s.id);
+              const info = getLibInfo(s);
+              const compounds = getSuppCompounds(s);
+              const isMulti = compounds.length > 1;
+              const doseBadge = isMulti ? (s.servingSize || `${compounds.length} compounds`) : `${s.dose} ${s.unit}`;
+              const subLine = isMulti
+                ? `${s.brand || 'Generic'} · ${compounds.map(c => `${c.name} ${c.dose}${c.unit}`).join(', ')}`
+                : `${s.brand || 'Generic'} · ${s.form || 'Standard'}`;
+              return `
+                <label class="flex items-start gap-3 px-4 py-3 cursor-pointer hover:bg-slate-50/60 transition-colors">
+                  <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleSuppCheck('${s.id}')" class="mt-0.5 w-5 h-5 rounded-md accent-teal-600 cursor-pointer shrink-0" />
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-baseline justify-between gap-2">
+                      <span class="text-sm font-semibold ${checked ? 'line-through text-slate-400' : 'text-slate-800'} truncate">${escHtml(s.name)}</span>
+                      <span class="text-xs font-medium text-slate-500 shrink-0">${escHtml(doseBadge)}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 ${isMulti ? '' : 'truncate'}">${escHtml(subLine)}</p>
+                    <p class="text-[11px] text-teal-700/80 mt-0.5 leading-snug">${escHtml(info.foodRule)}</p>
+                  </div>
+                </label>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    });
+  }
+
+  if (hiddenCount > 0) {
+    html += `
+      <p class="text-[11px] text-center text-slate-400">
+        ${hiddenCount} supplement${hiddenCount > 1 ? 's' : ''} hidden today due to your cycling rules (Off-Day / Workout-Only / Paused).
+      </p>
+    `;
+  }
+
+  // Compact Daily "How I Feel" Button (Tucked cleanly behind a button as approved)
+  if (log.checkin) {
+    html += `
+      <button type="button" onclick="openCheckinModal()" class="w-full bg-white border border-teal-200/80 rounded-2xl px-4 py-3 flex items-center justify-between shadow-sm hover:bg-teal-50/40 transition-colors">
+        <div class="text-left">
+          <p class="text-xs font-bold text-teal-800">Today's Check-In Logged</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">⚡ Energy ${log.checkin.energy}/5 · 🌙 Sleep ${log.checkin.sleep}/5 · 🎯 Focus ${log.checkin.focus}/5</p>
+        </div>
+        <span class="text-xs font-semibold text-teal-700">Edit</span>
+      </button>
+    `;
+  } else {
+    html += `
+      <button type="button" onclick="openCheckinModal()" class="w-full py-3 bg-white border border-dashed border-slate-300 hover:border-teal-400 hover:bg-teal-50/30 rounded-2xl text-xs font-semibold text-slate-600 transition-all">
+        + Log How I Feel Today (1–5)
+      </button>
+    `;
+  }
+
+  document.getElementById('app-main').innerHTML = html;
+}
+
+// ============================================================================
+// SCREEN 2: MY STACK (Cabinet, Multi-Ingredient Rows & Quality Audit)
+// ============================================================================
+function renderStack() {
+  const activeCount = state.stack.filter(s => s.cycling !== 'paused').length;
+  document.getElementById('app-header').innerHTML = `
+    <div class="flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-base font-bold text-slate-900">My Stack</h1>
+        <p class="text-[11px] text-slate-500">${activeCount} active · ${state.stack.length} total in cabinet</p>
+      </div>
+      <button type="button" onclick="openAddStep1Modal()" class="px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-sm transition-colors">
+        + Add New
+      </button>
+    </div>
+  `;
+
+  const badgeColors = {
+    Strong: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    Moderate: 'bg-sky-50 text-sky-700 border-sky-200',
+    Emerging: 'bg-slate-100 text-slate-600 border-slate-200'
+  };
+
+  if (state.stack.length === 0) {
+    document.getElementById('app-main').innerHTML = `
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-8 text-center space-y-3">
+        <div class="text-3xl">💊</div>
+        <h3 class="text-sm font-bold text-slate-800">Your Cabinet is Empty</h3>
+        <p class="text-xs text-slate-500">Snap a bottle photo, paste a product URL (single or multi-ingredient), or pick from our science library to begin.</p>
+        <button type="button" onclick="openAddStep1Modal()" class="px-4 py-2.5 bg-teal-600 text-white rounded-xl text-xs font-bold">+ Add Your First Supplement</button>
+      </div>
+    `;
+    return;
+  }
+
+  document.getElementById('app-main').innerHTML = `
+    <div class="space-y-3">
+      ${state.stack.map(s => {
+        const info = getLibInfo(s);
+        const blockLabel = HABIT_BLOCKS.find(b => b.id === s.blockId)?.label || '';
+        const cycleLabel = CYCLING_RULES.find(c => c.id === s.cycling)?.label || s.cycling;
+        const bCol = badgeColors[info.evidence] || badgeColors.Emerging;
+        const compounds = getSuppCompounds(s);
+        const isMulti = compounds.length > 1;
+        const qa = s.qualityAudit;
+        const doseBadge = isMulti ? (s.servingSize || `${compounds.length} compounds`) : `${s.dose} ${s.unit}`;
+        return `
+          <div onclick="openSuppDetailModal('${s.id}')" class="cursor-pointer bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:border-teal-300 transition-all ${s.cycling === 'paused' ? 'opacity-60' : ''}">
+            <div class="flex justify-between items-start gap-2">
+              <div class="min-w-0">
+                <h3 class="text-sm font-bold text-slate-900 truncate">${escHtml(s.name)}</h3>
+                <p class="text-xs text-slate-500 truncate">${escHtml(s.brand || 'Generic')} · ${isMulti ? `${compounds.length} active compounds` : escHtml(s.form || 'Standard Form')}</p>
+              </div>
+              <span class="text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg shrink-0">${escHtml(doseBadge)}</span>
+            </div>
+            ${isMulti ? `
+              <div class="mt-2 flex flex-wrap gap-1">
+                ${compounds.slice(0, 4).map(c => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200/80 text-slate-600">${escHtml(c.name)} ${escHtml(c.dose)}${escHtml(c.unit)}</span>`).join('')}
+                ${compounds.length > 4 ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-semibold">+${compounds.length - 4} more</span>` : ''}
+              </div>
+            ` : ''}
+            <div class="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span class="px-2 py-0.5 rounded-md border font-semibold ${bCol}">Science: ${escHtml(info.evidence)}</span>
+              ${qa?.brandQuality?.rating ? `<span class="px-2 py-0.5 rounded-md border font-semibold ${formatQualityBadge(qa.brandQuality.rating)}">Quality: ${escHtml(qa.brandQuality.rating)}</span>` : ''}
+              ${qa?.bioavailability?.rating ? `<span class="px-2 py-0.5 rounded-md border font-semibold ${formatQualityBadge(qa.bioavailability.rating)}">Bioavail: ${escHtml(qa.bioavailability.rating)}</span>` : ''}
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-medium">${escHtml(blockLabel)}</span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-medium">${escHtml(cycleLabel)}</span>
+            </div>
+          </div>
+        `;
+      }).join('')}
+      <p class="text-[11px] text-center text-slate-400 pt-1">Tap any supplement card to view scientific proof, quality audit, active compounds, or edit dosage & cycling.</p>
+    </div>
+  `;
+}
+
+// Dynamic Active Compound Row Helpers (used in both Review & Confirm and Edit Modal)
+function buildCompoundRowHtml(prefix, idx, c) {
+  return `
+    <div class="${prefix}-compound-row bg-white border border-slate-200 rounded-xl p-2.5 space-y-2 relative" data-idx="${idx}">
+      <div class="flex items-center gap-1.5">
+        <input type="text" class="${prefix}-c-name flex-1 px-2.5 py-1.5 text-xs font-semibold border border-slate-200 rounded-lg" value="${escHtml(c.name || '')}" placeholder="Active compound (e.g. Citicoline)" />
+        <button type="button" onclick="removeCompoundRow(this, '${prefix}')" class="w-7 h-7 rounded-lg bg-red-50 text-red-500 text-xs font-bold hover:bg-red-100 shrink-0" title="Remove compound">✕</button>
+      </div>
+      <div class="grid grid-cols-12 gap-1.5">
+        <input type="text" class="${prefix}-c-form col-span-6 px-2.5 py-1.5 text-[11px] border border-slate-200 rounded-lg" value="${escHtml(c.form || '')}" placeholder="Form (e.g. Cognizin, 20% extract)" />
+        <input type="number" step="any" class="${prefix}-c-dose col-span-3 px-2 py-1.5 text-xs font-bold border border-teal-200 bg-teal-50/30 rounded-lg" value="${c.dose ?? ''}" placeholder="Dose" />
+        <select class="${prefix}-c-unit col-span-3 px-1.5 py-1.5 text-xs font-bold border border-teal-200 bg-white rounded-lg">
+          ${['mg', 'mcg', 'IU', 'g', 'caps', 'ml', '%'].map(u => `<option value="${u}" ${c.unit === u ? 'selected' : ''}>${u}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+  `;
+}
+
+function updateCompoundCountLabel(prefix) {
+  const container = document.getElementById(`${prefix}-compounds-list`);
+  const badge = document.getElementById(`${prefix}-compounds-count`);
+  if (container && badge) {
+    badge.textContent = container.querySelectorAll(`.${prefix}-compound-row`).length;
+  }
+}
+
+function addCompoundRow(prefix) {
+  const container = document.getElementById(`${prefix}-compounds-list`);
+  if (!container) return;
+  const idx = container.querySelectorAll(`.${prefix}-compound-row`).length;
+  container.insertAdjacentHTML('beforeend', buildCompoundRowHtml(prefix, idx, { name: '', form: '', dose: '', unit: 'mg' }));
+  updateCompoundCountLabel(prefix);
+}
+
+function removeCompoundRow(btn, prefix) {
+  const container = document.getElementById(`${prefix}-compounds-list`);
+  if (!container) return;
+  const rows = container.querySelectorAll(`.${prefix}-compound-row`);
+  if (rows.length <= 1) {
+    showToast('At least 1 active compound line is required');
+    return;
+  }
+  btn.closest(`.${prefix}-compound-row`).remove();
+  updateCompoundCountLabel(prefix);
+}
+
+function readCompoundRows(prefix) {
+  const container = document.getElementById(`${prefix}-compounds-list`);
+  if (!container) return [];
+  const rows = Array.from(container.querySelectorAll(`.${prefix}-compound-row`));
+  return rows.map(row => {
+    const name = row.querySelector(`.${prefix}-c-name`).value.trim();
+    const form = row.querySelector(`.${prefix}-c-form`).value.trim();
+    const dose = parseFloat(row.querySelector(`.${prefix}-c-dose`).value) || 0;
+    const unit = row.querySelector(`.${prefix}-c-unit`).value;
+    return { name, form, dose, unit, libKey: matchLibraryKey(name) };
+  }).filter(c => c.name.length > 0);
+}
+
+function openSuppDetailModal(id) {
+  const s = state.stack.find(x => x.id === id);
+  if (!s) return;
+  const info = getLibInfo(s);
+  const compounds = getSuppCompounds(s);
+
+  const html = `
+    <div class="space-y-4">
+      <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Goal: ${escHtml(info.goal)}</span>
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-teal-100 text-teal-800">Evidence: ${escHtml(info.evidence)}</span>
+        </div>
+        <p class="text-xs text-slate-700 leading-relaxed">${escHtml(info.summary)}</p>
+        <div class="flex gap-2 pt-1">
+          <a href="${info.examineUrl}" target="_blank" rel="noopener" class="flex-1 text-center py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-teal-700 hover:bg-teal-50">Examine.com ↗</a>
+          <a href="${info.pubmedUrl}" target="_blank" rel="noopener" class="flex-1 text-center py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-sky-700 hover:bg-sky-50">PubMed Studies ↗</a>
+        </div>
+      </div>
+
+      <!-- Brand Quality, 3rd-Party Testing & Bioavailability Audit -->
+      ${renderQualityAuditCard(s.qualityAudit, true, s.id)}
+
+      <div class="space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Product Name</label>
+            <input id="edit-name" value="${escHtml(s.name || '')}" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Brand</label>
+            <input id="edit-brand" value="${escHtml(s.brand || '')}" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Serving Size (optional, e.g. 3 caps)</label>
+          <input id="edit-serving" value="${escHtml(s.servingSize || '')}" placeholder="e.g. 2 capsules or 1 scoop" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl" />
+        </div>
+
+        <!-- Active Compounds & Dosages -->
+        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-700">Active Compounds & Dosages (<span id="edit-compounds-count">${compounds.length}</span>)</span>
+            <button type="button" onclick="addCompoundRow('edit')" class="text-[11px] font-bold text-teal-700 bg-teal-50 border border-teal-200 px-2 py-1 rounded-lg hover:bg-teal-100">+ Add Compound</button>
+          </div>
+          <div id="edit-compounds-list" class="space-y-2">
+            ${compounds.map((c, idx) => buildCompoundRowHtml('edit', idx, c)).join('')}
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Habit Block</label>
+          <select id="edit-block" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white">
+            ${HABIT_BLOCKS.map(b => `<option value="${b.id}" ${s.blockId === b.id ? 'selected' : ''}>${b.label} (${b.sub})</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Cycling Rule</label>
+          <select id="edit-cycling" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white">
+            ${CYCLING_RULES.map(c => `<option value="${c.id}" ${s.cycling === c.id ? 'selected' : ''}>${c.label}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+    </div>
+  `;
+
+  openModal(
+    escHtml(s.name),
+    html,
+    `<div class="flex gap-2">
+      <button type="button" onclick="deleteSupp('${s.id}')" class="px-4 py-2.5 bg-red-50 text-red-600 rounded-xl font-semibold text-xs">Delete</button>
+      <button type="button" onclick="saveSuppEdit('${s.id}')" class="flex-1 py-2.5 bg-teal-600 text-white rounded-xl font-semibold text-sm">Save Changes</button>
+    </div>`
+  );
+}
+
+function saveSuppEdit(id) {
+  const s = state.stack.find(x => x.id === id);
+  if (!s) return;
+  const compounds = readCompoundRows('edit');
+  if (compounds.length === 0) {
+    showToast('Please keep at least one active compound');
+    return;
+  }
+  s.name = document.getElementById('edit-name').value.trim() || s.name;
+  s.brand = document.getElementById('edit-brand').value.trim();
+  s.servingSize = document.getElementById('edit-serving').value.trim();
+  s.ingredients = compounds;
+  s.form = compounds.length === 1 ? compounds[0].form : `${compounds.length} active compounds`;
+  s.dose = compounds[0].dose;
+  s.unit = compounds[0].unit;
+  s.libKey = compounds.length === 1 ? (compounds[0].libKey || s.libKey) : null;
+  s.blockId = document.getElementById('edit-block').value;
+  s.cycling = document.getElementById('edit-cycling').value;
+  saveState();
+  closeModal();
+  render();
+  showToast('Supplement updated');
+}
+
+function deleteSupp(id) {
+  state.stack = state.stack.filter(x => x.id !== id);
+  saveState();
+  closeModal();
+  render();
+  showToast('Supplement removed from stack');
+}
+
+async function runSingleQualityAudit(suppId) {
+  const isExisting = !!suppId;
+  let targetName = '';
+  let targetBrand = '';
+  let targetCompounds = [];
+
+  if (isExisting) {
+    const s = state.stack.find(x => x.id === suppId);
+    if (!s) return;
+    targetName = s.name;
+    targetBrand = s.brand;
+    targetCompounds = getSuppCompounds(s);
+  } else {
+    targetName = document.getElementById('rc-name')?.value.trim() || window._draftSupp?.name || '';
+    targetBrand = document.getElementById('rc-brand')?.value.trim() || window._draftSupp?.brand || '';
+    targetCompounds = readCompoundRows('rc');
+    if (window._draftSupp) {
+      window._draftSupp.name = targetName;
+      window._draftSupp.brand = targetBrand;
+      window._draftSupp.servingSize = document.getElementById('rc-serving')?.value.trim() || '';
+      if (targetCompounds.length > 0) window._draftSupp.ingredients = targetCompounds;
+      window._draftSupp.blockId = document.getElementById('rc-block')?.value || window._draftSupp.blockId;
+      window._draftSupp.cycling = document.getElementById('rc-cycling')?.value || window._draftSupp.cycling;
+    }
+  }
+
+  if (!targetName) {
+    showToast('Enter a supplement name first');
+    return;
+  }
+
+  showAiLoadingModal('Auditing Quality & Bioavailability', `Checking ${escHtml(targetBrand || targetName)} for 3rd-party tests & compound forms...`);
+
+  try {
+    const compText = targetCompounds.map(c => `${c.name} (${c.form || 'unspecified form'}): ${c.dose} ${c.unit}`).join(', ');
+    const prompt = `Use Google Search to audit the supplement quality, 3rd-party testing, and bioavailability for:
+Product: "${targetName}"
+Brand: "${targetBrand || 'Unknown'}"
+Active Compounds: ${compText || targetName}
+
+Return ONLY a valid JSON object (no extra text) with this exact structure:
+{
+  "brandQuality": {
+    "rating": "High | Moderate | Low | Unknown",
+    "note": "1-2 sentences on brand transparency, manufacturing standards (GMP/ISO), EU/US reputation, and whether it uses proprietary blends."
+  },
+  "thirdPartyTesting": {
+    "status": "Verified | Partial | None Found",
+    "certifications": ["List any known certifications or labs like NSF, USP, Informed-Choice, IFOS, Eurofins, Batch CoA, or empty array"],
+    "note": "1-2 sentences on availability of independent lab testing / Certificates of Analysis (CoA) for heavy metals & purity."
+  },
+  "bioavailability": {
+    "rating": "High | Moderate | Low",
+    "note": "1-2 sentences evaluating the specific chemical forms used (e.g., chelated minerals, standardized extracts, methylated vitamins, absorption enhancers vs cheap oxide/bitartrate forms)."
+  }
+}`;
+
+    const payload = {
+      contents: [{ parts: [{ text: prompt }] }],
+      tools: [{ google_search: {} }]
+    };
+
+    const { text } = await callGeminiAPI(payload);
+    const qa = extractJsonObject(text);
+
+    if (isExisting) {
+      const s = state.stack.find(x => x.id === suppId);
+      if (s) {
+        s.qualityAudit = qa;
+        saveState();
+        render();
+        openSuppDetailModal(suppId);
+        showToast('Quality & Bioavailability audit saved!');
+      }
+    } else if (window._draftSupp) {
+      window._draftSupp.qualityAudit = qa;
+      openReviewConfirm(window._draftSupp);
+      showToast('Quality & Bioavailability audit ready!');
+    }
+  } catch (err) {
+    showToast('Quality audit failed: ' + err.message);
+    if (isExisting) openSuppDetailModal(suppId);
+    else if (window._draftSupp) openReviewConfirm(window._draftSupp);
+  }
+}
+
+// --- ADD NEW SUPPLEMENT FLOW ---
+function openAddStep1Modal() {
+  const libKeys = Object.keys(SCIENCE_LIBRARY);
+  const html = `
+    <div class="space-y-4">
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="triggerBottlePhotoInput()" class="p-4 bg-teal-50 border border-teal-200 rounded-2xl text-left hover:bg-teal-100/70 transition-colors space-y-1.5">
+          <div class="text-xl">📸</div>
+          <div class="text-xs font-bold text-teal-900">Scan Bottle Photo</div>
+          <p class="text-[10px] text-teal-700 leading-snug">AI reads all compounds, doses & audits quality</p>
+        </button>
+        <button type="button" onclick="openUrlImportPrompt()" class="p-4 bg-sky-50 border border-sky-200 rounded-2xl text-left hover:bg-sky-100/70 transition-colors space-y-1.5">
+          <div class="text-xl">🔗</div>
+          <div class="text-xs font-bold text-sky-900">Product URL / Name</div>
+          <p class="text-[10px] text-sky-700 leading-snug">Extracts multi-ingredient blends & 3rd-party tests</p>
+        </button>
+      </div>
+
+      <div>
+        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Quick-Add from Verified Science Library</p>
+        <div class="flex flex-wrap gap-1.5">
+          ${libKeys.map(k => {
+            const item = SCIENCE_LIBRARY[k];
+            return `<button type="button" onclick="selectLibraryItem('${k}')" class="px-2.5 py-1.5 bg-slate-50 hover:bg-teal-50 border border-slate-200 hover:border-teal-300 rounded-xl text-xs font-medium text-slate-700 transition-colors">${escHtml(item.name)}</button>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <button type="button" onclick="openManualBlankReview()" class="w-full py-2.5 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-xs font-semibold text-slate-700">
+        ✏️ Enter Manually (Single or Multi-Ingredient)
+      </button>
+    </div>
+  `;
+  openModal('Add Supplement (Step 1 of 2)', html, '');
+}
+
+function triggerBottlePhotoInput() {
+  const input = document.getElementById('bottle-photo-input');
+  if (!input) return;
+  input.value = '';
+  input.click();
+}
+
+function openManualBlankReview() {
+  openReviewConfirm({
+    libKey: null,
+    name: '',
+    brand: '',
+    servingSize: '',
+    form: '',
+    dose: '',
+    unit: 'mg',
+    ingredients: [{ name: '', form: '', dose: '', unit: 'mg', libKey: null }],
+    qualityAudit: null,
+    blockId: 'block_first_meal',
+    cycling: 'daily',
+    source: 'Manual Entry'
+  });
+}
+
+function selectLibraryItem(key) {
+  const item = SCIENCE_LIBRARY[key];
+  if (!item) return;
+  openReviewConfirm({
+    libKey: item.key,
+    name: item.name,
+    brand: '',
+    form: item.defaultForm,
+    dose: item.defaultDose,
+    unit: item.defaultUnit,
+    servingSize: '',
+    ingredients: [{
+      name: item.name,
+      form: item.defaultForm,
+      dose: item.defaultDose,
+      unit: item.defaultUnit,
+      libKey: item.key
+    }],
+    qualityAudit: null,
+    blockId: item.idealBlock,
+    cycling: 'daily',
+    source: 'Science Library'
+  });
+}
+
+async function handleBottlePhotoUpload(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  showAiLoadingModal('Scanning Bottle & Auditing Quality', 'Extracting all active compounds, dosages, brand quality & bioavailability...');
+
+  try {
+    const base64Data = await fileToResizedBase64(file, 1024);
+
+    const schema = {
+      type: 'OBJECT',
+      properties: {
+        name: { type: 'STRING' },
+        brand: { type: 'STRING' },
+        servingSize: { type: 'STRING' },
+        ingredients: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              name: { type: 'STRING' },
+              form: { type: 'STRING' },
+              dose: { type: 'NUMBER' },
+              unit: { type: 'STRING' }
+            },
+            required: ['name', 'dose', 'unit']
+          }
+        },
+        idealBlock: { type: 'STRING' },
+        foodRule: { type: 'STRING' },
+        goal: { type: 'STRING' },
+        evidence: { type: 'STRING' },
+        summary: { type: 'STRING' },
+        isHerbalLiver: { type: 'BOOLEAN' },
+        qualityAudit: {
+          type: 'OBJECT',
+          properties: {
+            brandQuality: { type: 'OBJECT', properties: { rating: { type: 'STRING' }, note: { type: 'STRING' } } },
+            thirdPartyTesting: {
+              type: 'OBJECT',
+              properties: {
+                status: { type: 'STRING' },
+                certifications: { type: 'ARRAY', items: { type: 'STRING' } },
+                note: { type: 'STRING' }
+              }
+            },
+            bioavailability: { type: 'OBJECT', properties: { rating: { type: 'STRING' }, note: { type: 'STRING' } } }
+          }
+        },
+        organs: {
+          type: 'OBJECT',
+          properties: {
+            brain: { type: 'OBJECT', properties: { level: { type: 'STRING' }, note: { type: 'STRING' } } },
+            stomach: { type: 'OBJECT', properties: { level: { type: 'STRING' }, note: { type: 'STRING' } } },
+            gut: { type: 'OBJECT', properties: { level: { type: 'STRING' }, note: { type: 'STRING' } } },
+            liver: { type: 'OBJECT', properties: { level: { type: 'STRING' }, note: { type: 'STRING' } } },
+            kidneys: { type: 'OBJECT', properties: { level: { type: 'STRING' }, note: { type: 'STRING' } } }
+          }
+        }
+      },
+      required: ['name', 'brand', 'ingredients', 'idealBlock', 'foodRule', 'goal', 'evidence', 'summary', 'qualityAudit', 'organs']
+    };
+
+    const prompt = `Analyze this supplement bottle photo carefully.
+1. Extract the overall product name, brand name, and serving size (e.g., "3 capsules").
+2. Extract EVERY active ingredient/compound shown on the label into the "ingredients" array (for multi-ingredient blends, list every single active compound as its own item with exact chemical form/standardization, numeric dose per serving, and unit: mg, mcg, IU, g, caps, ml, or %).
+3. Audit the brand quality (reputation, transparency, GMP), 3rd-party testing certifications (NSF, USP, Informed-Choice, IFOS, Eurofins, CoA, etc.), and the bioavailability of the exact chemical forms listed.
+4. Provide:
+- idealBlock: one of block_waking, block_first_meal, block_pre_workout, block_dinner, block_before_bed
+- foodRule: concise timing/food advice
+- goal: main health goal (2-3 words)
+- evidence: Strong, Moderate, or Emerging (based on Examine.com / PubMed consensus)
+- summary: 2-sentence plain-English scientific summary
+- isHerbalLiver: true if it contains concentrated herbal extracts metabolized by the liver, else false
+- organs: combined impact for brain, stomach, gut, liver, kidneys. Each level MUST be one of: supportive, low, moderate, watch, none.`;
+
+    const payload = {
+      contents: [{
+        role: 'user',
+        parts: [
+          { text: prompt },
+          { inlineData: { mimeType: 'image/jpeg', data: base64Data } }
+        ]
+      }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseSchema: schema
+      }
+    };
+
+    const { text } = await callGeminiAPI(payload);
+    const data = extractJsonObject(text);
+    const validUnits = ['mg', 'mcg', 'IU', 'g', 'caps', 'ml', '%'];
+    const validBlocks = HABIT_BLOCKS.map(b => b.id);
+    const cleanBlock = validBlocks.includes(data.idealBlock) ? data.idealBlock : 'block_first_meal';
+
+    const cleanIngredients = (Array.isArray(data.ingredients) && data.ingredients.length > 0)
+      ? data.ingredients.map(ing => ({
+          name: ing.name || 'Active Compound',
+          form: ing.form || '',
+          dose: Number(ing.dose) || 0,
+          unit: validUnits.includes(ing.unit) ? ing.unit : 'mg',
+          libKey: matchLibraryKey(ing.name)
+        }))
+      : [{ name: data.name || 'Scanned Supplement', form: '', dose: 0, unit: 'mg', libKey: matchLibraryKey(data.name) }];
+
+    openReviewConfirm({
+      libKey: cleanIngredients.length === 1 ? cleanIngredients[0].libKey : null,
+      name: data.name || cleanIngredients[0].name,
+      brand: data.brand || '',
+      servingSize: data.servingSize || '',
+      form: cleanIngredients.length === 1 ? cleanIngredients[0].form : `${cleanIngredients.length} active compounds`,
+      dose: cleanIngredients[0].dose,
+      unit: cleanIngredients[0].unit,
+      ingredients: cleanIngredients,
+      qualityAudit: data.qualityAudit || null,
+      blockId: cleanBlock,
+      cycling: 'daily',
+      source: 'Live AI Bottle Photo Scan',
+      aiData: {
+        idealBlock: cleanBlock,
+        foodRule: data.foodRule,
+        goal: data.goal,
+        evidence: data.evidence,
+        summary: data.summary,
+        isHerbalLiver: !!data.isHerbalLiver,
+        organs: data.organs
+      }
+    });
+  } catch (err) {
+    openModal(
+      'Photo Scan Issue',
+      `<div class="space-y-2 text-xs text-slate-600">
+        <p class="font-semibold text-red-600">${escHtml(err.message)}</p>
+        <p>Tip: Make sure the Supplement Facts or front label is well-lit. If you are running this standalone outside Preview, add your free Gemini API key in <b>Profile → AI Brain Settings</b>.</p>
+      </div>`,
+      `<button type="button" onclick="openAddStep1Modal()" class="w-full py-2.5 bg-teal-600 text-white rounded-xl font-semibold text-sm">Try Again</button>`
+    );
+  }
+}
+
+function openUrlImportPrompt() {
+  openModal(
+    'Lookup Product URL or Name',
+    `<div class="space-y-3">
+      <p class="text-xs text-slate-500">Paste any single or <b>multi-ingredient</b> product link (Vilgain, iHerb, Thorne, Nootropics Depot, Amazon) or product name. Gemini AI will extract <b>every active compound & dosage</b> and audit brand quality, 3rd-party testing, and bioavailability.</p>
+      <input id="url-input" type="text" placeholder="https://... or e.g. Vilgain Brain Booster" class="w-full px-3 py-2.5 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-sky-500" />
+      <div class="flex flex-wrap gap-1.5 text-[11px]">
+        <button type="button" onclick="document.getElementById('url-input').value='Vilgain Brain Booster'" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-600">Try: Vilgain Brain Booster</button>
+        <button type="button" onclick="document.getElementById('url-input').value='Thorne Meriva 500-SF Curcumin'" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-600">Try: Thorne Curcumin</button>
+      </div>
+    </div>`,
+    `<button type="button" onclick="runLiveUrlExtract()" class="w-full py-2.5 bg-sky-600 text-white rounded-xl font-semibold text-sm">Search, Extract & Audit with AI →</button>`
+  );
+}
+
+async function runLiveUrlExtract() {
+  const query = (document.getElementById('url-input')?.value || '').trim();
+  if (!query) {
+    showToast('Please enter a product link or name');
+    return;
+  }
+
+  showAiLoadingModal('Searching Product & Auditing Quality', `Extracting compounds, 3rd-party tests & bioavailability for "${escHtml(query.slice(0, 42))}"...`);
+
+  try {
+    const prompt = `Use Google Search to inspect this dietary supplement product (URL or name): "${query}".
+1. Identify the exact product name, brand, serving size (e.g., "3 capsules"), and EVERY active compound with its exact chemical form/standardization and dosage per serving.
+   - IMPORTANT: If this is a multi-ingredient complex (like a nootropic blend, Brain Booster, multivitamin, or sleep stack), list EVERY active ingredient as a separate entry in the "ingredients" array!
+2. Audit the brand's quality & transparency, availability of 3rd-party lab testing/certifications (NSF, USP, Informed-Choice, IFOS, Eurofins, published CoAs, etc.), and the bioavailability of the exact compound forms used.
+3. Evaluate scientific evidence (Examine.com / PubMed consensus) and 5-organ impact.
+
+Return ONLY a valid JSON object (no extra text before or after) with this exact structure:
+{
+  "name": "Product name (e.g. Brain Booster)",
+  "brand": "Brand name (e.g. Vilgain)",
+  "servingSize": "Serving size (e.g. 3 caps)",
+  "ingredients": [
+    { "name": "Active compound 1", "form": "Exact chemical form or extract %", "dose": 250, "unit": "mg" },
+    { "name": "Active compound 2", "form": "Exact chemical form or extract %", "dose": 150, "unit": "mg" }
+  ],
+  "qualityAudit": {
+    "brandQuality": {
+      "rating": "High | Moderate | Low | Unknown",
+      "note": "1-2 sentences on brand manufacturing standards, label transparency, and proprietary blend check."
+    },
+    "thirdPartyTesting": {
+      "status": "Verified | Partial | None Found",
+      "certifications": ["e.g. GMP", "Eurofins", "Batch CoA"],
+      "note": "1-2 sentences on independent lab tests for purity, heavy metals, and potency."
+    },
+    "bioavailability": {
+      "rating": "High | Moderate | Low",
+      "note": "1-2 sentences evaluating the bioavailability of the specific compound forms in this product."
+    }
+  },
+  "idealBlock": "block_first_meal",
+  "foodRule": "Concise food/caffeine timing rule",
+  "goal": "Primary goal (2-3 words)",
+  "evidence": "Strong | Moderate | Emerging",
+  "summary": "2-sentence plain-English scientific summary.",
+  "isHerbalLiver": false,
+  "organs": {
+    "brain": { "level": "supportive|low|moderate|watch|none", "note": "short note" },
+    "stomach": { "level": "supportive|low|moderate|watch|none", "note": "short note" },
+    "gut": { "level": "supportive|low|moderate|watch|none", "note": "short note" },
+    "liver": { "level": "supportive|low|moderate|watch|none", "note": "short note" },
+    "kidneys": { "level": "supportive|low|moderate|watch|none", "note": "short note" }
+  }
+}
+Note: each ingredient "unit" must be one of mg, mcg, IU, g, caps, ml, %. "idealBlock" must be one of block_waking, block_first_meal, block_pre_workout, block_dinner, block_before_bed.`;
+
+    const payload = {
+      contents: [{ parts: [{ text: prompt }] }],
+      tools: [{ google_search: {} }]
+    };
+
+    const { text } = await callGeminiAPI(payload);
+    const data = extractJsonObject(text);
+    const validUnits = ['mg', 'mcg', 'IU', 'g', 'caps', 'ml', '%'];
+    const validBlocks = HABIT_BLOCKS.map(b => b.id);
+    const cleanBlock = validBlocks.includes(data.idealBlock) ? data.idealBlock : 'block_first_meal';
+
+    const cleanIngredients = (Array.isArray(data.ingredients) && data.ingredients.length > 0)
+      ? data.ingredients.map(ing => ({
+          name: ing.name || 'Active Compound',
+          form: ing.form || '',
+          dose: Number(ing.dose) || 0,
+          unit: validUnits.includes(ing.unit) ? ing.unit : 'mg',
+          libKey: matchLibraryKey(ing.name)
+        }))
+      : [{ name: data.name || query, form: data.form || '', dose: Number(data.dose) || 0, unit: validUnits.includes(data.unit) ? data.unit : 'mg', libKey: matchLibraryKey(data.name) }];
+
+    openReviewConfirm({
+      libKey: cleanIngredients.length === 1 ? cleanIngredients[0].libKey : null,
+      name: data.name || cleanIngredients[0].name,
+      brand: data.brand || '',
+      servingSize: data.servingSize || '',
+      form: cleanIngredients.length === 1 ? cleanIngredients[0].form : `${cleanIngredients.length} active compounds`,
+      dose: cleanIngredients[0].dose,
+      unit: cleanIngredients[0].unit,
+      ingredients: cleanIngredients,
+      qualityAudit: data.qualityAudit || null,
+      blockId: cleanBlock,
+      cycling: 'daily',
+      source: 'Live Web Search AI Extract',
+      aiData: {
+        idealBlock: cleanBlock,
+        foodRule: data.foodRule,
+        goal: data.goal,
+        evidence: data.evidence,
+        summary: data.summary,
+        isHerbalLiver: !!data.isHerbalLiver,
+        organs: data.organs
+      }
+    });
+  } catch (err) {
+    openModal(
+      'AI Lookup Issue',
+      `<div class="space-y-2 text-xs text-slate-600">
+        <p class="font-semibold text-red-600">${escHtml(err.message)}</p>
+        <p>Tip: Try pasting the product's brand + name directly, or check your Gemini API key in <b>Profile → AI Brain Settings</b> if running standalone.</p>
+      </div>`,
+      `<button type="button" onclick="openUrlImportPrompt()" class="w-full py-2.5 bg-sky-600 text-white rounded-xl font-semibold text-sm">Try Again</button>`
+    );
+  }
+}
+
+function openReviewConfirm(draft) {
+  window._draftSupp = draft;
+  const compounds = (Array.isArray(draft.ingredients) && draft.ingredients.length > 0)
+    ? draft.ingredients
+    : [{ name: draft.name || '', form: draft.form || '', dose: draft.dose ?? '', unit: draft.unit || 'mg' }];
+
+  const html = `
+    <div class="space-y-3.5">
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-start gap-2">
+        <span class="text-sm">🛡️</span>
+        <div class="text-[11px] text-amber-900 leading-snug">
+          <b>Safety Review & Confirm (${escHtml(draft.source)}):</b> Verify each compound's <b>dose & units</b> (e.g., <code>mg</code> vs <code>mcg</code>) and review the quality audit below before saving.
+        </div>
+      </div>
+
+      <!-- Brand Quality, 3rd-Party Testing & Bioavailability Audit -->
+      ${renderQualityAuditCard(draft.qualityAudit, true, '')}
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Product Name</label>
+          <input id="rc-name" value="${escHtml(draft.name || '')}" placeholder="e.g. Brain Booster" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl font-semibold" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Brand Name</label>
+          <input id="rc-brand" value="${escHtml(draft.brand || '')}" placeholder="e.g. Vilgain" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Serving Size (optional)</label>
+        <input id="rc-serving" value="${escHtml(draft.servingSize || '')}" placeholder="e.g. 3 capsules" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl" />
+      </div>
+
+      <!-- Multi-Ingredient Active Compounds Editor -->
+      <div class="bg-teal-50/50 p-3 rounded-xl border border-teal-100 space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="text-[11px] font-bold text-teal-900">Active Compounds & Dosages (<span id="rc-compounds-count">${compounds.length}</span>)</label>
+          <button type="button" onclick="addCompoundRow('rc')" class="text-[11px] font-bold text-teal-700 bg-white border border-teal-200 px-2 py-1 rounded-lg hover:bg-teal-50">+ Add Compound</button>
+        </div>
+        <div id="rc-compounds-list" class="space-y-2">
+          ${compounds.map((c, idx) => buildCompoundRowHtml('rc', idx, c)).join('')}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Habit Block</label>
+          <select id="rc-block" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white">
+            ${HABIT_BLOCKS.map(b => `<option value="${b.id}" ${draft.blockId === b.id ? 'selected' : ''}>${b.label}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Cycling Rule</label>
+          <select id="rc-cycling" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white">
+            ${CYCLING_RULES.map(c => `<option value="${c.id}" ${draft.cycling === c.id ? 'selected' : ''}>${c.label}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+    </div>
+  `;
+
+  openModal(
+    'Review & Confirm (Step 2 of 2)',
+    html,
+    `<button type="button" onclick="confirmSaveNewSupp()" class="w-full py-2.5 bg-teal-600 text-white rounded-xl font-semibold text-sm">Save & Analyze Safety</button>`
+  );
+}
+
+function confirmSaveNewSupp() {
+  const name = (document.getElementById('rc-name')?.value || '').trim();
+  const compounds = readCompoundRows('rc');
+  if (!name) {
+    showToast('Please enter a product name');
+    return;
+  }
+  if (compounds.length === 0) {
+    showToast('Please enter at least one active compound');
+    return;
+  }
+  const isSingle = compounds.length === 1;
+  state.stack.push({
+    id: 'supp_' + Date.now(),
+    libKey: isSingle ? (compounds[0].libKey || window._draftSupp?.libKey || null) : null,
+    name,
+    brand: (document.getElementById('rc-brand')?.value || '').trim() || 'Generic',
+    servingSize: (document.getElementById('rc-serving')?.value || '').trim(),
+    form: isSingle ? (compounds[0].form || 'Standard') : `${compounds.length} active compounds`,
+    dose: compounds[0].dose,
+    unit: compounds[0].unit,
+    ingredients: compounds,
+    qualityAudit: window._draftSupp?.qualityAudit || null,
+    blockId: document.getElementById('rc-block').value,
+    cycling: document.getElementById('rc-cycling').value,
+    aiData: window._draftSupp?.aiData || null
+  });
+  saveState();
+  closeModal();
+  render();
+  showToast(`${name} (${compounds.length} compound${compounds.length > 1 ? 's' : ''}) added!`);
+}
+
+// ============================================================================
+// SCREEN 3: SAFETY & BODY (Interactions, Deep AI Audit & 5-Organ Impact Map)
+// ============================================================================
+function toggleOrganExpand(key) {
+  expandedOrgan = expandedOrgan === key ? null : key;
+  render();
+}
+
+function renderSafety(analysis) {
+  document.getElementById('app-header').innerHTML = `
+    <div>
+      <h1 class="text-base font-bold text-slate-900">Safety & Body</h1>
+      <p class="text-[11px] text-slate-500">Interactions, Protocol Auto-Optimizer & 5-Organ Map</p>
+    </div>
+  `;
+
+  const audit = state.lastAiAudit;
+  const levelPill = {
+    watch: 'bg-amber-100 text-amber-800',
+    moderate: 'bg-sky-100 text-sky-800',
+    supportive: 'bg-emerald-100 text-emerald-800',
+    low: 'bg-slate-100 text-slate-600'
+  };
+
+  let html = `
+    <!-- Action Bar: Instant Auto-Optimizer + Live Deep AI Audit -->
+    <div class="grid grid-cols-2 gap-2.5">
+      <button type="button" onclick="autoOptimizeSchedule()" class="py-3 px-3 bg-teal-600 hover:bg-teal-700 text-white rounded-2xl text-xs font-bold shadow-sm transition-colors flex flex-col items-center justify-center gap-1">
+        <span>✨ Auto-Optimize</span>
+        <span class="text-[10px] font-normal text-teal-100">Fix timing & conflicts</span>
+      </button>
+      <button type="button" onclick="runDeepAiAudit()" ${isAiAuditRunning ? 'disabled' : ''} class="py-3 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl text-xs font-bold shadow-sm transition-colors flex flex-col items-center justify-center gap-1 ${isAiAuditRunning ? 'opacity-70' : ''}">
+        <span>${isAiAuditRunning ? '⏳ Auditing...' : '🧠 Deep AI Audit'}</span>
+        <span class="text-[10px] font-normal text-slate-300">Examine & PubMed web</span>
+      </button>
+    </div>
+  `;
+
+  // Deep AI Audit Result Card
+  if (audit) {
+    html += `
+      <section class="bg-white rounded-2xl border border-indigo-200/80 shadow-sm p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-indigo-900">🧠 Live AI Clinical Audit</span>
+          <span class="text-[10px] text-slate-400">${escHtml(audit.timestamp || '')}</span>
+        </div>
+        <p class="text-xs text-slate-700 leading-relaxed">${escHtml(audit.overallVerdict)}</p>
+
+        ${audit.criticalAlerts && audit.criticalAlerts.length > 0 ? `
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1">
+            <p class="text-[11px] font-bold text-amber-900">Key Warnings</p>
+            <ul class="list-disc pl-4 space-y-1 text-[11px] text-amber-900/90">
+              ${audit.criticalAlerts.map(a => `<li>${escHtml(a)}</li>`).join('')}
+            </ul>
+          </div>
+        ` : ''}
+
+        ${audit.timingImprovements && audit.timingImprovements.length > 0 ? `
+          <div class="bg-teal-50/60 border border-teal-100 rounded-xl p-3 space-y-1">
+            <p class="text-[11px] font-bold text-teal-900">AI Timing Tips</p>
+            <ul class="list-disc pl-4 space-y-1 text-[11px] text-teal-900/90">
+              ${audit.timingImprovements.map(t => `<li>${escHtml(t)}</li>`).join('')}
+            </ul>
+          </div>
+        ` : ''}
+
+        ${audit.sources && audit.sources.length > 0 ? `
+          <div class="pt-1">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Verified Web Sources</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${audit.sources.slice(0, 5).map(src => `
+                <a href="${escHtml(src.uri)}" target="_blank" rel="noopener" class="text-[10px] px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-sky-700 hover:bg-sky-50 truncate max-w-[180px]">${escHtml(src.title)} ↗</a>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </section>
+    `;
+  }
+
+  // Instant Interactions & Timing Rules
+  html += `
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Interactions & Timing Checks</h2>
+
+      ${analysis.conflicts.length === 0 ? `
+        <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3 flex items-center gap-2.5 text-xs text-emerald-800">
+          <span>✅</span>
+          <span><b>No Supplement Conflicts:</b> Your scheduled blocks avoid known mineral & timing collisions.</span>
+        </div>
+      ` : analysis.conflicts.map(c => `
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1">
+          <p class="text-xs font-bold text-amber-900">⚠️ ${escHtml(c.title)}</p>
+          <p class="text-[11px] text-amber-800 leading-snug">${escHtml(c.desc)}</p>
+        </div>
+      `).join('')}
+
+      ${analysis.rxAlerts.length > 0 ? analysis.rxAlerts.map(r => `
+        <div class="bg-red-50 border border-red-200 rounded-xl p-3 space-y-1">
+          <p class="text-xs font-bold text-red-900">💊 ${escHtml(r.title)}</p>
+          <p class="text-[11px] text-red-800 leading-snug">${escHtml(r.desc)}</p>
+        </div>
+      `).join('') : `
+        <div class="bg-slate-50 border border-slate-200/70 rounded-xl p-2.5 text-[11px] text-slate-600">
+          💊 <b>Rx Check:</b> ${state.profile.medications.length === 0 ? 'No prescription medications listed (add in Profile).' : `No built-in conflicts found with ${escHtml(state.profile.medications.join(', '))}.`}
+        </div>
+      `}
+
+      ${analysis.synergies.map(syn => `
+        <div class="bg-teal-50/60 border border-teal-200/70 rounded-xl p-3 space-y-0.5">
+          <p class="text-xs font-bold text-teal-900">✨ Synergy: ${escHtml(syn.title)}</p>
+          <p class="text-[11px] text-teal-800/90 leading-snug">${escHtml(syn.desc)}</p>
+        </div>
+      `).join('')}
+
+      ${analysis.foodRules.length > 0 ? `
+        <div class="bg-slate-50 border border-slate-200/70 rounded-xl p-3 space-y-1">
+          <p class="text-[11px] font-bold text-slate-700">☕ Food & Caffeine Rules</p>
+          <ul class="list-disc pl-4 space-y-1 text-[11px] text-slate-600">
+            ${analysis.foodRules.map(f => `<li>${escHtml(f)}</li>`).join('')}
+          </ul>
+        </div>
+      ` : ''}
+    </section>
+  `;
+
+  // 5-Organ Impact Map
+  const organs = Object.values(analysis.organMap);
+  html += `
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
+      <div>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">5-Organ Impact Map</h2>
+        <p class="text-[11px] text-slate-400">Tap any organ to see how each active supplement affects it.</p>
+      </div>
+
+      <div class="space-y-2">
+        ${organs.map(org => {
+          const isOpen = expandedOrgan === org.key;
+          const aiOrgNote = audit?.organNotes?.[org.key];
+          return `
+            <div class="border border-slate-200/80 rounded-xl overflow-hidden">
+              <button type="button" onclick="toggleOrganExpand('${org.key}')" class="w-full px-3.5 py-3 flex items-center justify-between bg-slate-50/50 hover:bg-slate-50 transition-colors">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-base">${org.icon}</span>
+                  <div class="text-left">
+                    <span class="text-xs font-bold text-slate-800">${org.name}</span>
+                    <span class="text-[11px] text-slate-400 ml-1.5">· ${org.items.length} supp${org.items.length === 1 ? '' : 's'}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${org.badgeClass}">${org.status}</span>
+                  <span class="text-slate-400 text-xs">${isOpen ? '▲' : '▼'}</span>
+                </div>
+              </button>
+              ${isOpen ? `
+                <div class="px-3.5 py-3 bg-white border-t border-slate-100 space-y-2">
+                  ${org.extraNote ? `<p class="text-[11px] font-semibold text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-200">⚠️ ${escHtml(org.extraNote)}</p>` : ''}
+                  ${aiOrgNote ? `<p class="text-[11px] text-indigo-900 bg-indigo-50/70 p-2 rounded-lg border border-indigo-100"><b>AI Note:</b> ${escHtml(aiOrgNote)}</p>` : ''}
+                  ${org.items.length === 0 ? `<p class="text-[11px] text-slate-400">No notable load on ${org.name} from your current stack.</p>` : org.items.map(it => `
+                    <div class="text-[11px] flex items-start justify-between gap-2 pb-1.5 border-b border-slate-50 last:border-0 last:pb-0">
+                      <div>
+                        <span class="font-bold text-slate-800">${escHtml(it.suppName)}</span>
+                        <p class="text-slate-600 mt-0.5 leading-snug">${escHtml(it.note)}</p>
+                      </div>
+                      <span class="text-[10px] font-bold px-1.5 py-0.5 rounded capitalize shrink-0 ${levelPill[it.level] || levelPill.low}">${escHtml(it.level)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </section>
+
+    <p class="text-[10px] text-center text-slate-400 px-2 pb-2 leading-relaxed">
+      Educational & optimization tool only — not medical advice. Always confirm prescription drug interactions and high-dose protocols with your doctor or pharmacist.
+    </p>
+  `;
+
+  document.getElementById('app-main').innerHTML = html;
+}
+
+// ============================================================================
+// SCREEN 4: PROFILE (Context, Meds, AI Key & Plug-and-Play Storage)
+// ============================================================================
+function updateProfileField(field, val) {
+  state.profile[field] = val;
+  saveState();
+}
+
+function toggleGoal(goal) {
+  const idx = state.profile.goals.indexOf(goal);
+  if (idx === -1) state.profile.goals.push(goal);
+  else state.profile.goals.splice(idx, 1);
+  saveState();
+  render();
+}
+
+function addMedication() {
+  const input = document.getElementById('med-input');
+  const val = (input?.value || '').trim();
+  if (!val) return;
+  if (!state.profile.medications.includes(val)) {
+    state.profile.medications.push(val);
+    saveState();
+    render();
+    showToast(`Added ${val} — Rx checks updated`);
+  }
+}
+
+function removeMedication(idx) {
+  state.profile.medications.splice(idx, 1);
+  saveState();
+  render();
+}
+
+function saveApiKey() {
+  const input = document.getElementById('api-key-input');
+  state.settings.customApiKey = (input?.value || '').trim();
+  saveState();
+  render();
+  showToast(state.settings.customApiKey ? 'Personal Gemini API key saved on device' : 'Cleared custom key (using Preview mode)');
+}
+
+function exportJsonBackup() {
+  const safeCopy = JSON.parse(JSON.stringify(state));
+  const blob = new Blob([JSON.stringify(safeCopy, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `suppsafe_backup_${getTodayISO()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('JSON backup exported!');
+}
+
+function triggerJsonImport() {
+  const input = document.getElementById('json-import-input');
+  if (!input) return;
+  input.value = '';
+  input.click();
+}
+
+function handleJsonImport(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const imported = JSON.parse(reader.result);
+      if (!imported || !imported.profile || !Array.isArray(imported.stack)) {
+        throw new Error('Invalid SuppSafe backup file.');
+      }
+      state = imported;
+      if (!state.daily_logs) state.daily_logs = {};
+      if (!state.settings) state.settings = { storageMode: 'local_production', customApiKey: '' };
+      saveState();
+      render();
+      showToast('Backup restored successfully!');
+    } catch (e) {
+      showToast('Import failed: ' + e.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+function openConfirmBlankModal() {
+  openModal(
+    'Start Fresh Blank App?',
+    `<p class="text-xs text-slate-600 leading-relaxed">This clears the sample supplements so you can enter only your own real stack (your API key will be kept).</p>`,
+    `<div class="flex gap-2">
+      <button type="button" onclick="closeModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold">Cancel</button>
+      <button type="button" onclick="confirmBlankApp()" class="flex-1 py-2.5 bg-teal-600 text-white rounded-xl text-xs font-semibold">Clear Stack</button>
+    </div>`
+  );
+}
+
+function confirmBlankApp() {
+  const savedKey = state.settings?.customApiKey || '';
+  state = {
+    profile: { age: '', sex: 'Male', weightKg: '', goals: [], medications: [] },
+    stack: [],
+    daily_logs: {},
+    settings: {
+      storageMode: 'local_production',
+      customApiKey: savedKey,
+      futureCloud: 'google_drive',
+      futureSelfHost: 'qnap_ts464_docker_tailscale'
+    },
+    lastAiAudit: null
+  };
+  saveState();
+  closeModal();
+  switchTab('stack');
+  showToast('Clean blank stack ready!');
+}
+
+function restoreDemoStack() {
+  const savedKey = state.settings?.customApiKey || '';
+  state = getDefaultState();
+  state.settings.customApiKey = savedKey;
+  saveState();
+  render();
+  showToast('Demo stack restored');
+}
+
+function renderProfile() {
+  document.getElementById('app-header').innerHTML = `
+    <div>
+      <h1 class="text-base font-bold text-slate-900">Profile & Settings</h1>
+      <p class="text-[11px] text-slate-500">Personal Context, Rx Meds, AI Key & Backup</p>
+    </div>
+  `;
+
+  const p = state.profile;
+  const hasKey = !!(state.settings?.customApiKey);
+
+  document.getElementById('app-main').innerHTML = `
+    <!-- Personal Context -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Personal Context</h2>
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="block text-[10px] font-semibold text-slate-500 mb-1">Age</label>
+          <input type="number" value="${escHtml(p.age)}" onchange="updateProfileField('age', this.value)" class="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-semibold text-slate-500 mb-1">Bio Sex</label>
+          <select onchange="updateProfileField('sex', this.value)" class="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-xl bg-white">
+            ${['Male', 'Female', 'Other'].map(s => `<option value="${s}" ${p.sex === s ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-semibold text-slate-500 mb-1">Weight (kg)</label>
+          <input type="number" value="${escHtml(p.weightKg)}" onchange="updateProfileField('weightKg', this.value)" class="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-xl" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[10px] font-semibold text-slate-500 mb-1.5">Primary Health Goals</label>
+        <div class="flex flex-wrap gap-1.5">
+          ${ALL_GOALS.map(g => {
+            const active = p.goals.includes(g);
+            return `<button type="button" onclick="toggleGoal('${g}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${active ? 'bg-teal-600 text-white border-teal-600' : 'bg-slate-50 text-slate-600 border-slate-200'}">${g}</button>`;
+          }).join('')}
+        </div>
+      </div>
+    </section>
+
+    <!-- Prescription Medications -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+      <div>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Prescription Medications</h2>
+        <p class="text-[11px] text-slate-400">Checked automatically against your supplements for conflicts.</p>
+      </div>
+      <div class="flex gap-2">
+        <input id="med-input" type="text" placeholder="e.g. Levothyroxine, Warfarin, Metformin" class="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl" onkeydown="if(event.key==='Enter') addMedication()" />
+        <button type="button" onclick="addMedication()" class="px-3.5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold shrink-0">Add</button>
+      </div>
+      ${p.medications.length > 0 ? `
+        <div class="flex flex-wrap gap-1.5">
+          ${p.medications.map((m, idx) => `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-50 border border-red-200 text-red-800 rounded-full text-xs font-medium">
+              ${escHtml(m)}
+              <button type="button" onclick="removeMedication(${idx})" class="text-red-500 hover:text-red-800 font-bold">✕</button>
+            </span>
+          `).join('')}
+        </div>
+      ` : '<p class="text-[11px] text-slate-400">No medications added.</p>'}
+    </section>
+
+    <!-- AI Brain Settings -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">🧠 AI Brain Settings</h2>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${hasKey ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-sky-50 text-sky-700 border border-sky-200'}">${hasKey ? 'Personal Key Set' : 'Preview Auto Mode'}</span>
+      </div>
+      <p class="text-[11px] text-slate-500 leading-snug">Works automatically here in Preview. When hosting standalone on your iPhone, paste your free Google AI Studio key below (stored only on your device).</p>
+      <div class="flex gap-2">
+        <input id="api-key-input" type="password" value="${escHtml(state.settings?.customApiKey || '')}" placeholder="AIza... (optional in Preview)" class="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl" />
+        <button type="button" onclick="saveApiKey()" class="px-3.5 py-2 bg-teal-600 text-white rounded-xl text-xs font-bold shrink-0">Save</button>
+      </div>
+    </section>
+
+    <!-- Data, Backup & Future Hosting -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Data & Plug-and-Play Storage</h2>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="exportJsonBackup()" class="py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold">⬇️ Export JSON</button>
+        <button type="button" onclick="triggerJsonImport()" class="py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold">⬆️ Import JSON</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="openConfirmBlankModal()" class="py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl text-[11px] font-semibold">Start Blank Stack</button>
+        <button type="button" onclick="restoreDemoStack()" class="py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl text-[11px] font-semibold">Load Demo Stack</button>
+      </div>
+      <div class="bg-slate-50 rounded-xl p-3 space-y-1 text-[11px] text-slate-500 border border-slate-200/60">
+        <p><b class="text-slate-700">Cycle 2 (Next):</b> Blood Test Importer (PDF/XLS/XML/MD) & Trends Dashboard</p>
+        <p><b class="text-slate-700">Cycle 3 (Planned):</b> QNAP TS-464 Docker + Tailscale + iOS Shortcuts</p>
+      </div>
+    </section>
+  `;
+}
+
+// ============================================================================
+// 6. INITIALIZATION
+// ============================================================================
+document.addEventListener('DOMContentLoaded', () => {
+  render();
+});
+
+if (document.readyState === 'interactive' || document.readyState === 'complete') {
+  render();
+}
+</script>
+</body>
+</html>
