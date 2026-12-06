@@ -129,6 +129,14 @@ const CYCLING_RULES = [
   { id: 'paused', label: 'Paused (Off Cycle)' }
 ];
 
+const AI_MODEL_OPTIONS = [
+  { id: 'auto', label: 'Auto Fallback (Recommended)' },
+  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Balanced)' },
+  { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite (Highest Free Quota)' },
+  { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash Preview' },
+  { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro (Deepest)' }
+];
+
 const ALL_GOALS = ['Sleep', 'Focus', 'Energy', 'Immunity', 'Longevity', 'Stress', 'Strength', 'Metabolism'];
 
 const SCIENCE_LIBRARY = {
@@ -526,6 +534,7 @@ function getDefaultState() {
     settings: {
       storageMode: 'local_production',
       customApiKey: '',
+      aiModel: 'auto',
       futureCloud: 'google_drive',
       futureSelfHost: 'qnap_ts464_docker_tailscale'
     },
@@ -546,10 +555,12 @@ function loadState() {
           parsed.settings = {
             storageMode: 'local_production',
             customApiKey: '',
+            aiModel: 'auto',
             futureCloud: 'google_drive',
             futureSelfHost: 'qnap_ts464_docker_tailscale'
           };
         }
+        if (!parsed.settings.aiModel) parsed.settings.aiModel = 'auto';
         return parsed;
       }
     }
@@ -571,6 +582,7 @@ let state = loadState();
 let currentTab = 'today';
 let expandedOrgan = null;
 let isAiAuditRunning = false;
+let lastApiTestStatus = null;
 
 function getTodayLog() {
   const today = getTodayISO();
@@ -586,7 +598,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.remove('hidden');
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+  window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
 }
 
 function escHtml(str) {
@@ -757,80 +769,161 @@ function renderQualityAuditCard(qa, showRefreshBtn, suppId) {
 }
 
 // ============================================================================
-// 2B. REAL GEMINI AI BRAIN (Vision OCR, Grounded URL Lookup, Deep Safety Audit)
+// 2B. REAL GEMINI AI BRAIN WITH AUTOMATIC MODEL & SEARCH GROUNDING FALLBACK
 // ============================================================================
-const GEMINI_MODEL = 'gemini-3-flash-preview';
-
-async function callGeminiAPI(payload) {
-  // Leave empty string when running inside Preview; standalone hosting reads saved key from Profile.
+function getModelAttemptList() {
   const apiKey = (state.settings && state.settings.customApiKey) ? state.settings.customApiKey.trim() : '';
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const preferred = (state.settings && state.settings.aiModel) ? state.settings.aiModel : 'auto';
 
-  const delays = [1000, 2000, 4000, 8000, 16000];
-  let lastError = null;
+  if (preferred !== 'auto') {
+    return [preferred];
+  }
+  // When using a personal standalone Google AI Studio key, try stable free-tier-friendly Flash models first.
+  // When running in Preview (no custom key), try preview Flash first.
+  if (apiKey) {
+    return ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-3-flash-preview'];
+  }
+  return ['gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+}
 
-  for (let attempt = 0; attempt <= delays.length; attempt++) {
-    try {
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+async function singleGeminiRequest(model, apiKey, payload) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  let result = null;
+  try {
+    result = await response.json();
+  } catch (e) {
+    result = null;
+  }
+
+  if (!response.ok) {
+    const msg = result?.error?.message || `API error (${response.status})`;
+    const err = new Error(msg);
+    err.status = response.status;
+    err.isQuota = response.status === 429 || /quota|limit:\s*0|resource_exhausted|billing/i.test(msg);
+    err.isNotFound = response.status === 404 || /not found|not supported/i.test(msg);
+    err.isBadKey = response.status === 400 && /api key/i.test(msg);
+    throw err;
+  }
+
+  const candidate = result?.candidates?.[0];
+  const parts = candidate?.content?.parts || [];
+  const text = parts.map(p => p.text || '').join('').trim();
+  if (!text) {
+    throw new Error('Empty response from Gemini AI. Please try again.');
+  }
+
+  let sources = [];
+  const gm = candidate?.groundingMetadata;
+  if (gm) {
+    if (Array.isArray(gm.groundingAttributions)) {
+      gm.groundingAttributions.forEach(a => {
+        if (a.web?.uri && a.web?.title) sources.push({ uri: a.web.uri, title: a.web.title });
       });
-
-      if (response.status === 429 || response.status >= 500) {
-        if (attempt < delays.length) {
-          await new Promise(r => setTimeout(r, delays[attempt]));
-          continue;
-        }
-      }
-
-      const result = await response.json();
-      if (!response.ok) {
-        const msg = result?.error?.message || `API error (${response.status})`;
-        throw new Error(msg);
-      }
-
-      const candidate = result?.candidates?.[0];
-      const parts = candidate?.content?.parts || [];
-      const text = parts.map(p => p.text || '').join('').trim();
-      if (!text) {
-        throw new Error('Empty response from Gemini AI. Please try again.');
-      }
-
-      let sources = [];
-      const gm = candidate?.groundingMetadata;
-      if (gm) {
-        if (Array.isArray(gm.groundingAttributions)) {
-          gm.groundingAttributions.forEach(a => {
-            if (a.web?.uri && a.web?.title) sources.push({ uri: a.web.uri, title: a.web.title });
-          });
-        }
-        if (Array.isArray(gm.groundingChunks)) {
-          gm.groundingChunks.forEach(c => {
-            if (c.web?.uri) sources.push({ uri: c.web.uri, title: c.web.title || c.web.uri });
-          });
-        }
-      }
-      // Deduplicate sources by URI
-      const seen = new Set();
-      sources = sources.filter(s => {
-        if (seen.has(s.uri)) return false;
-        seen.add(s.uri);
-        return true;
+    }
+    if (Array.isArray(gm.groundingChunks)) {
+      gm.groundingChunks.forEach(c => {
+        if (c.web?.uri) sources.push({ uri: c.web.uri, title: c.web.title || c.web.uri });
       });
-
-      return { text, sources };
-    } catch (err) {
-      lastError = err;
-      const isNetworkErr = err.name === 'TypeError' || String(err.message).toLowerCase().includes('fetch');
-      if (isNetworkErr && attempt < delays.length) {
-        await new Promise(r => setTimeout(r, delays[attempt]));
-        continue;
-      }
-      throw err;
     }
   }
+  const seen = new Set();
+  sources = sources.filter(s => {
+    if (seen.has(s.uri)) return false;
+    seen.add(s.uri);
+    return true;
+  });
+
+  return { text, sources, modelUsed: model, usedWebSearch: !!(payload.tools && payload.tools.length > 0) };
+}
+
+async function callGeminiAPI(payload) {
+  const apiKey = (state.settings && state.settings.customApiKey) ? state.settings.customApiKey.trim() : '';
+  const modelsToTry = getModelAttemptList();
+  const hasSearchTools = !!(payload.tools && payload.tools.length > 0);
+  let lastError = null;
+
+  for (const model of modelsToTry) {
+    // Build attempts for this model: with web search first (if requested), then without web search as fallback
+    const payloadVariants = [payload];
+    if (hasSearchTools) {
+      const noToolsPayload = { ...payload };
+      delete noToolsPayload.tools;
+      payloadVariants.push(noToolsPayload);
+    }
+
+    for (let vIdx = 0; vIdx < payloadVariants.length; vIdx++) {
+      const currentPayload = payloadVariants[vIdx];
+      try {
+        return await singleGeminiRequest(model, apiKey, currentPayload);
+      } catch (err) {
+        lastError = err;
+        // Stop immediately on invalid API key
+        if (err.isBadKey) throw err;
+
+        // Transient 5xx: quick single retry after 1.2s
+        if (err.status >= 500) {
+          await new Promise(r => setTimeout(r, 1200));
+          try {
+            return await singleGeminiRequest(model, apiKey, currentPayload);
+          } catch (retryErr) {
+            lastError = retryErr;
+          }
+        }
+
+        // If model itself is not found (404), skip remaining variants for this model and move to next model
+        if (err.isNotFound) break;
+
+        // If quota error on search-enabled call, immediately try the non-search variant of this same model!
+        // Otherwise move to next model in fallback chain.
+      }
+    }
+  }
+
+  // Enrich quota errors with clear, helpful guidance
+  if (lastError && lastError.isQuota) {
+    const friendly = new Error(
+      `Google AI Studio returned a quota/billing limit across tried models (${modelsToTry.join(', ')}). ` +
+      `In the UK/EU, new Google AI Studio keys often have Free Tier quota set to 0 until you link a billing account at aistudio.google.com (typical personal supplement scanning costs under $0.05/month). ` +
+      `Raw error: ${lastError.message}`
+    );
+    friendly.isQuota = true;
+    throw friendly;
+  }
+
   throw lastError || new Error('Unable to reach Gemini AI.');
+}
+
+async function testApiKeyConnection() {
+  const input = document.getElementById('api-key-input');
+  if (input) {
+    state.settings.customApiKey = input.value.trim();
+    saveState();
+  }
+  lastApiTestStatus = { state: 'testing', msg: 'Testing connection to Gemini AI...' };
+  render();
+
+  try {
+    const res = await callGeminiAPI({
+      contents: [{ parts: [{ text: 'Reply with ONLY the two words: Connection OK' }] }]
+    });
+    lastApiTestStatus = {
+      state: 'ok',
+      msg: `Connected cleanly using ${res.modelUsed}!`
+    };
+    showToast(`AI Connected (${res.modelUsed})`);
+  } catch (err) {
+    lastApiTestStatus = {
+      state: 'error',
+      msg: err.message
+    };
+    showToast('AI Connection failed — see details in Profile');
+  }
+  render();
 }
 
 function extractJsonObject(rawText) {
@@ -1107,7 +1200,6 @@ function analyzeStack() {
     activeStack.forEach(s => {
       const info = getLibInfo(s);
       let o = info.organs && info.organs[ok];
-      // If multi-ingredient without custom aiData, synthesize from matched library compounds
       if (!s.aiData && getSuppCompounds(s).length > 1) {
         const matchedNotes = [];
         let worst = 'none';
@@ -1175,7 +1267,6 @@ function autoOptimizeSchedule() {
     }
   });
 
-  // Double-check Zinc & Iron separation
   const zincSupp = state.stack.find(s => s.cycling !== 'paused' && getSuppCompounds(s).some(c => c.libKey === 'zinc'));
   const ironSupp = state.stack.find(s => s.cycling !== 'paused' && getSuppCompounds(s).some(c => c.libKey === 'iron'));
   if (zincSupp && ironSupp && zincSupp.id !== ironSupp.id && zincSupp.blockId === ironSupp.blockId) {
@@ -1244,7 +1335,7 @@ Return ONLY a valid JSON object (no markdown fences or extra text) with this exa
       tools: [{ google_search: {} }]
     };
 
-    const { text, sources } = await callGeminiAPI(payload);
+    const { text, sources, modelUsed, usedWebSearch } = await callGeminiAPI(payload);
     const parsed = extractJsonObject(text);
 
     state.lastAiAudit = {
@@ -1253,12 +1344,24 @@ Return ONLY a valid JSON object (no markdown fences or extra text) with this exa
       timingImprovements: Array.isArray(parsed.timingImprovements) ? parsed.timingImprovements : [],
       organNotes: parsed.organNotes || {},
       sources: sources || [],
+      modelUsed: modelUsed || '',
+      usedWebSearch: !!usedWebSearch,
       timestamp: new Date().toLocaleString()
     };
     saveState();
-    showToast('Deep AI Safety Audit complete!');
+    showToast(`Deep AI Safety Audit complete (${modelUsed})!`);
   } catch (err) {
-    showToast('AI Audit failed: ' + err.message);
+    openModal(
+      'Deep AI Audit Issue',
+      `<div class="space-y-2.5 text-xs text-slate-600">
+        <p class="font-semibold text-red-600 leading-relaxed">${escHtml(err.message)}</p>
+        <p class="text-[11px] text-slate-500">Check your API key & model settings under <b>Profile → AI Brain Settings</b> and tap <b>Test Key</b>.</p>
+      </div>`,
+      `<div class="flex gap-2">
+        <button type="button" onclick="closeModal(); switchTab('profile');" class="flex-1 py-2.5 bg-slate-900 text-white rounded-xl font-semibold text-xs">Open AI Settings</button>
+        <button type="button" onclick="closeModal()" class="px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-semibold text-xs">Close</button>
+      </div>`
+    );
   } finally {
     isAiAuditRunning = false;
     render();
@@ -1303,7 +1406,6 @@ function showAiLoadingModal(title, subtitle) {
   );
 }
 
-// Close modal if tapping dark backdrop
 document.addEventListener('click', function(e) {
   const root = document.getElementById('modal-root');
   if (e.target === root) {
@@ -1323,7 +1425,6 @@ function switchTab(tab) {
 function render() {
   const analysis = analyzeStack();
 
-  // Update bottom navigation styling
   const tabs = ['today', 'stack', 'safety', 'profile'];
   tabs.forEach(t => {
     const btn = document.getElementById('nav-' + t);
@@ -1337,7 +1438,6 @@ function render() {
     }
   });
 
-  // Safety amber dot indicator
   const badgeDot = document.getElementById('safety-badge-dot');
   if (badgeDot) {
     const hasWarnings = analysis.conflicts.length > 0 || analysis.rxAlerts.length > 0 ||
@@ -1483,7 +1583,6 @@ function renderToday(analysis) {
 
   let html = '';
 
-  // Warning banner if conflicts or Rx alerts exist
   const alertTotal = analysis.conflicts.length + analysis.rxAlerts.length;
   if (alertTotal > 0) {
     html += `
@@ -1563,7 +1662,6 @@ function renderToday(analysis) {
     `;
   }
 
-  // Compact Daily "How I Feel" Button (Tucked cleanly behind a button as approved)
   if (log.checkin) {
     html += `
       <button type="button" onclick="openCheckinModal()" class="w-full bg-white border border-teal-200/80 rounded-2xl px-4 py-3 flex items-center justify-between shadow-sm hover:bg-teal-50/40 transition-colors">
@@ -1661,7 +1759,6 @@ function renderStack() {
   `;
 }
 
-// Dynamic Active Compound Row Helpers (used in both Review & Confirm and Edit Modal)
 function buildCompoundRowHtml(prefix, idx, c) {
   return `
     <div class="${prefix}-compound-row bg-white border border-slate-200 rounded-xl p-2.5 space-y-2 relative" data-idx="${idx}">
@@ -1741,7 +1838,6 @@ function openSuppDetailModal(id) {
         </div>
       </div>
 
-      <!-- Brand Quality, 3rd-Party Testing & Bioavailability Audit -->
       ${renderQualityAuditCard(s.qualityAudit, true, s.id)}
 
       <div class="space-y-3">
@@ -1761,7 +1857,6 @@ function openSuppDetailModal(id) {
           <input id="edit-serving" value="${escHtml(s.servingSize || '')}" placeholder="e.g. 2 capsules or 1 scoop" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl" />
         </div>
 
-        <!-- Active Compounds & Dosages -->
         <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-bold text-slate-700">Active Compounds & Dosages (<span id="edit-compounds-count">${compounds.length}</span>)</span>
@@ -1865,7 +1960,7 @@ async function runSingleQualityAudit(suppId) {
 
   try {
     const compText = targetCompounds.map(c => `${c.name} (${c.form || 'unspecified form'}): ${c.dose} ${c.unit}`).join(', ');
-    const prompt = `Use Google Search to audit the supplement quality, 3rd-party testing, and bioavailability for:
+    const prompt = `Audit the supplement quality, 3rd-party testing, and bioavailability for:
 Product: "${targetName}"
 Brand: "${targetBrand || 'Unknown'}"
 Active Compounds: ${compText || targetName}
@@ -1892,7 +1987,7 @@ Return ONLY a valid JSON object (no extra text) with this exact structure:
       tools: [{ google_search: {} }]
     };
 
-    const { text } = await callGeminiAPI(payload);
+    const { text, modelUsed } = await callGeminiAPI(payload);
     const qa = extractJsonObject(text);
 
     if (isExisting) {
@@ -1902,17 +1997,22 @@ Return ONLY a valid JSON object (no extra text) with this exact structure:
         saveState();
         render();
         openSuppDetailModal(suppId);
-        showToast('Quality & Bioavailability audit saved!');
+        showToast(`Quality audit saved (${modelUsed})!`);
       }
     } else if (window._draftSupp) {
       window._draftSupp.qualityAudit = qa;
       openReviewConfirm(window._draftSupp);
-      showToast('Quality & Bioavailability audit ready!');
+      showToast(`Quality audit ready (${modelUsed})!`);
     }
   } catch (err) {
-    showToast('Quality audit failed: ' + err.message);
-    if (isExisting) openSuppDetailModal(suppId);
-    else if (window._draftSupp) openReviewConfirm(window._draftSupp);
+    showToast('Quality audit failed — see details');
+    openModal(
+      'Quality Audit Issue',
+      `<div class="space-y-2 text-xs text-slate-600">
+        <p class="font-semibold text-red-600 leading-relaxed">${escHtml(err.message)}</p>
+      </div>`,
+      `<button type="button" onclick="${isExisting ? `openSuppDetailModal('${escHtml(suppId)}')` : 'openReviewConfirm(window._draftSupp)'}" class="w-full py-2.5 bg-slate-900 text-white rounded-xl font-semibold text-xs">Back</button>`
+    );
   }
 }
 
@@ -2091,7 +2191,7 @@ async function handleBottlePhotoUpload(event) {
       }
     };
 
-    const { text } = await callGeminiAPI(payload);
+    const { text, modelUsed } = await callGeminiAPI(payload);
     const data = extractJsonObject(text);
     const validUnits = ['mg', 'mcg', 'IU', 'g', 'caps', 'ml', '%'];
     const validBlocks = HABIT_BLOCKS.map(b => b.id);
@@ -2119,7 +2219,7 @@ async function handleBottlePhotoUpload(event) {
       qualityAudit: data.qualityAudit || null,
       blockId: cleanBlock,
       cycling: 'daily',
-      source: 'Live AI Bottle Photo Scan',
+      source: `AI Photo Scan (${modelUsed})`,
       aiData: {
         idealBlock: cleanBlock,
         foodRule: data.foodRule,
@@ -2133,11 +2233,14 @@ async function handleBottlePhotoUpload(event) {
   } catch (err) {
     openModal(
       'Photo Scan Issue',
-      `<div class="space-y-2 text-xs text-slate-600">
-        <p class="font-semibold text-red-600">${escHtml(err.message)}</p>
-        <p>Tip: Make sure the Supplement Facts or front label is well-lit. If you are running this standalone outside Preview, add your free Gemini API key in <b>Profile → AI Brain Settings</b>.</p>
+      `<div class="space-y-2.5 text-xs text-slate-600">
+        <p class="font-semibold text-red-600 leading-relaxed">${escHtml(err.message)}</p>
+        <p>Tip: Check your API key & model settings under <b>Profile → AI Brain Settings</b> and tap <b>Test Key</b>.</p>
       </div>`,
-      `<button type="button" onclick="openAddStep1Modal()" class="w-full py-2.5 bg-teal-600 text-white rounded-xl font-semibold text-sm">Try Again</button>`
+      `<div class="flex gap-2">
+        <button type="button" onclick="closeModal(); switchTab('profile');" class="flex-1 py-2.5 bg-slate-900 text-white rounded-xl font-semibold text-xs">AI Settings</button>
+        <button type="button" onclick="openAddStep1Modal()" class="flex-1 py-2.5 bg-teal-600 text-white rounded-xl font-semibold text-xs">Try Again</button>
+      </div>`
     );
   }
 }
@@ -2167,7 +2270,7 @@ async function runLiveUrlExtract() {
   showAiLoadingModal('Searching Product & Auditing Quality', `Extracting compounds, 3rd-party tests & bioavailability for "${escHtml(query.slice(0, 42))}"...`);
 
   try {
-    const prompt = `Use Google Search to inspect this dietary supplement product (URL or name): "${query}".
+    const prompt = `Inspect this dietary supplement product (URL or name): "${query}".
 1. Identify the exact product name, brand, serving size (e.g., "3 capsules"), and EVERY active compound with its exact chemical form/standardization and dosage per serving.
    - IMPORTANT: If this is a multi-ingredient complex (like a nootropic blend, Brain Booster, multivitamin, or sleep stack), list EVERY active ingredient as a separate entry in the "ingredients" array!
 2. Audit the brand's quality & transparency, availability of 3rd-party lab testing/certifications (NSF, USP, Informed-Choice, IFOS, Eurofins, published CoAs, etc.), and the bioavailability of the exact compound forms used.
@@ -2218,7 +2321,7 @@ Note: each ingredient "unit" must be one of mg, mcg, IU, g, caps, ml, %. "idealB
       tools: [{ google_search: {} }]
     };
 
-    const { text } = await callGeminiAPI(payload);
+    const { text, modelUsed, usedWebSearch } = await callGeminiAPI(payload);
     const data = extractJsonObject(text);
     const validUnits = ['mg', 'mcg', 'IU', 'g', 'caps', 'ml', '%'];
     const validBlocks = HABIT_BLOCKS.map(b => b.id);
@@ -2246,7 +2349,7 @@ Note: each ingredient "unit" must be one of mg, mcg, IU, g, caps, ml, %. "idealB
       qualityAudit: data.qualityAudit || null,
       blockId: cleanBlock,
       cycling: 'daily',
-      source: 'Live Web Search AI Extract',
+      source: `${usedWebSearch ? 'Web Search' : 'AI Knowledge'} (${modelUsed})`,
       aiData: {
         idealBlock: cleanBlock,
         foodRule: data.foodRule,
@@ -2260,11 +2363,14 @@ Note: each ingredient "unit" must be one of mg, mcg, IU, g, caps, ml, %. "idealB
   } catch (err) {
     openModal(
       'AI Lookup Issue',
-      `<div class="space-y-2 text-xs text-slate-600">
-        <p class="font-semibold text-red-600">${escHtml(err.message)}</p>
-        <p>Tip: Try pasting the product's brand + name directly, or check your Gemini API key in <b>Profile → AI Brain Settings</b> if running standalone.</p>
+      `<div class="space-y-2.5 text-xs text-slate-600">
+        <p class="font-semibold text-red-600 leading-relaxed">${escHtml(err.message)}</p>
+        <p>Tip: Open <b>Profile → AI Brain Settings</b> and tap <b>Test Key</b> to verify your Google AI Studio quota/billing status.</p>
       </div>`,
-      `<button type="button" onclick="openUrlImportPrompt()" class="w-full py-2.5 bg-sky-600 text-white rounded-xl font-semibold text-sm">Try Again</button>`
+      `<div class="flex gap-2">
+        <button type="button" onclick="closeModal(); switchTab('profile');" class="flex-1 py-2.5 bg-slate-900 text-white rounded-xl font-semibold text-xs">AI Settings</button>
+        <button type="button" onclick="openUrlImportPrompt()" class="flex-1 py-2.5 bg-sky-600 text-white rounded-xl font-semibold text-xs">Try Again</button>
+      </div>`
     );
   }
 }
@@ -2284,7 +2390,6 @@ function openReviewConfirm(draft) {
         </div>
       </div>
 
-      <!-- Brand Quality, 3rd-Party Testing & Bioavailability Audit -->
       ${renderQualityAuditCard(draft.qualityAudit, true, '')}
 
       <div class="grid grid-cols-2 gap-2.5">
@@ -2303,7 +2408,6 @@ function openReviewConfirm(draft) {
         <input id="rc-serving" value="${escHtml(draft.servingSize || '')}" placeholder="e.g. 3 capsules" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl" />
       </div>
 
-      <!-- Multi-Ingredient Active Compounds Editor -->
       <div class="bg-teal-50/50 p-3 rounded-xl border border-teal-100 space-y-2">
         <div class="flex items-center justify-between">
           <label class="text-[11px] font-bold text-teal-900">Active Compounds & Dosages (<span id="rc-compounds-count">${compounds.length}</span>)</label>
@@ -2396,7 +2500,6 @@ function renderSafety(analysis) {
   };
 
   let html = `
-    <!-- Action Bar: Instant Auto-Optimizer + Live Deep AI Audit -->
     <div class="grid grid-cols-2 gap-2.5">
       <button type="button" onclick="autoOptimizeSchedule()" class="py-3 px-3 bg-teal-600 hover:bg-teal-700 text-white rounded-2xl text-xs font-bold shadow-sm transition-colors flex flex-col items-center justify-center gap-1">
         <span>✨ Auto-Optimize</span>
@@ -2409,13 +2512,12 @@ function renderSafety(analysis) {
     </div>
   `;
 
-  // Deep AI Audit Result Card
   if (audit) {
     html += `
       <section class="bg-white rounded-2xl border border-indigo-200/80 shadow-sm p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-bold text-indigo-900">🧠 Live AI Clinical Audit</span>
-          <span class="text-[10px] text-slate-400">${escHtml(audit.timestamp || '')}</span>
+          <span class="text-[10px] text-slate-400">${escHtml(audit.modelUsed ? audit.modelUsed + ' · ' : '')}${escHtml(audit.timestamp || '')}</span>
         </div>
         <p class="text-xs text-slate-700 leading-relaxed">${escHtml(audit.overallVerdict)}</p>
 
@@ -2451,7 +2553,6 @@ function renderSafety(analysis) {
     `;
   }
 
-  // Instant Interactions & Timing Rules
   html += `
     <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
       <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Interactions & Timing Checks</h2>
@@ -2497,7 +2598,6 @@ function renderSafety(analysis) {
     </section>
   `;
 
-  // 5-Organ Impact Map
   const organs = Object.values(analysis.organMap);
   html += `
     <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
@@ -2555,7 +2655,7 @@ function renderSafety(analysis) {
 }
 
 // ============================================================================
-// SCREEN 4: PROFILE (Context, Meds, AI Key & Plug-and-Play Storage)
+// SCREEN 4: PROFILE (Context, Meds, AI Key/Model & Plug-and-Play Storage)
 // ============================================================================
 function updateProfileField(field, val) {
   state.profile[field] = val;
@@ -2591,9 +2691,17 @@ function removeMedication(idx) {
 function saveApiKey() {
   const input = document.getElementById('api-key-input');
   state.settings.customApiKey = (input?.value || '').trim();
+  lastApiTestStatus = null;
   saveState();
   render();
   showToast(state.settings.customApiKey ? 'Personal Gemini API key saved on device' : 'Cleared custom key (using Preview mode)');
+}
+
+function updateAiModel(val) {
+  state.settings.aiModel = val || 'auto';
+  lastApiTestStatus = null;
+  saveState();
+  showToast(`AI Model set to ${AI_MODEL_OPTIONS.find(m => m.id === state.settings.aiModel)?.label || val}`);
 }
 
 function exportJsonBackup() {
@@ -2629,7 +2737,8 @@ function handleJsonImport(event) {
       }
       state = imported;
       if (!state.daily_logs) state.daily_logs = {};
-      if (!state.settings) state.settings = { storageMode: 'local_production', customApiKey: '' };
+      if (!state.settings) state.settings = { storageMode: 'local_production', customApiKey: '', aiModel: 'auto' };
+      if (!state.settings.aiModel) state.settings.aiModel = 'auto';
       saveState();
       render();
       showToast('Backup restored successfully!');
@@ -2643,7 +2752,7 @@ function handleJsonImport(event) {
 function openConfirmBlankModal() {
   openModal(
     'Start Fresh Blank App?',
-    `<p class="text-xs text-slate-600 leading-relaxed">This clears the sample supplements so you can enter only your own real stack (your API key will be kept).</p>`,
+    `<p class="text-xs text-slate-600 leading-relaxed">This clears the sample supplements so you can enter only your own real stack (your API key and model setting will be kept).</p>`,
     `<div class="flex gap-2">
       <button type="button" onclick="closeModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold">Cancel</button>
       <button type="button" onclick="confirmBlankApp()" class="flex-1 py-2.5 bg-teal-600 text-white rounded-xl text-xs font-semibold">Clear Stack</button>
@@ -2653,6 +2762,7 @@ function openConfirmBlankModal() {
 
 function confirmBlankApp() {
   const savedKey = state.settings?.customApiKey || '';
+  const savedModel = state.settings?.aiModel || 'auto';
   state = {
     profile: { age: '', sex: 'Male', weightKg: '', goals: [], medications: [] },
     stack: [],
@@ -2660,6 +2770,7 @@ function confirmBlankApp() {
     settings: {
       storageMode: 'local_production',
       customApiKey: savedKey,
+      aiModel: savedModel,
       futureCloud: 'google_drive',
       futureSelfHost: 'qnap_ts464_docker_tailscale'
     },
@@ -2673,8 +2784,10 @@ function confirmBlankApp() {
 
 function restoreDemoStack() {
   const savedKey = state.settings?.customApiKey || '';
+  const savedModel = state.settings?.aiModel || 'auto';
   state = getDefaultState();
   state.settings.customApiKey = savedKey;
+  state.settings.aiModel = savedModel;
   saveState();
   render();
   showToast('Demo stack restored');
@@ -2690,6 +2803,18 @@ function renderProfile() {
 
   const p = state.profile;
   const hasKey = !!(state.settings?.customApiKey);
+  const currentModel = state.settings?.aiModel || 'auto';
+
+  let testBanner = '';
+  if (lastApiTestStatus) {
+    if (lastApiTestStatus.state === 'testing') {
+      testBanner = `<div class="bg-sky-50 border border-sky-200 text-sky-800 rounded-xl p-2.5 text-[11px] font-medium">⏳ ${escHtml(lastApiTestStatus.msg)}</div>`;
+    } else if (lastApiTestStatus.state === 'ok') {
+      testBanner = `<div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-2.5 text-[11px] font-semibold">✅ ${escHtml(lastApiTestStatus.msg)}</div>`;
+    } else {
+      testBanner = `<div class="bg-red-50 border border-red-200 text-red-800 rounded-xl p-2.5 text-[11px] leading-snug"><b>❌ Connection Failed:</b> ${escHtml(lastApiTestStatus.msg)}</div>`;
+    }
+  }
 
   document.getElementById('app-main').innerHTML = `
     <!-- Personal Context -->
@@ -2746,16 +2871,31 @@ function renderProfile() {
     </section>
 
     <!-- AI Brain Settings -->
-    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-3">
       <div class="flex items-center justify-between">
         <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">🧠 AI Brain Settings</h2>
         <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${hasKey ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-sky-50 text-sky-700 border border-sky-200'}">${hasKey ? 'Personal Key Set' : 'Preview Auto Mode'}</span>
       </div>
-      <p class="text-[11px] text-slate-500 leading-snug">Works automatically here in Preview. When hosting standalone on your iPhone, paste your free Google AI Studio key below (stored only on your device).</p>
+      <p class="text-[11px] text-slate-500 leading-snug">Works automatically in Preview. When hosting standalone (GitHub Pages / Netlify / QNAP), paste your Google AI Studio key below (stored only on this device).</p>
+
       <div class="flex gap-2">
         <input id="api-key-input" type="password" value="${escHtml(state.settings?.customApiKey || '')}" placeholder="AIza... (optional in Preview)" class="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl" />
         <button type="button" onclick="saveApiKey()" class="px-3.5 py-2 bg-teal-600 text-white rounded-xl text-xs font-bold shrink-0">Save</button>
       </div>
+
+      <div>
+        <label class="block text-[10px] font-semibold text-slate-500 mb-1">Gemini AI Model</label>
+        <select onchange="updateAiModel(this.value)" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white">
+          ${AI_MODEL_OPTIONS.map(m => `<option value="${m.id}" ${currentModel === m.id ? 'selected' : ''}>${m.label}</option>`).join('')}
+        </select>
+        <p class="text-[10px] text-slate-400 mt-1">Auto Fallback tries <code>gemini-2.5-flash</code> → <code>flash-lite</code> → <code>3-flash-preview</code> and automatically retries without search grounding if quota-limited.</p>
+      </div>
+
+      <button type="button" onclick="testApiKeyConnection()" class="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold">
+        🔌 Test AI Connection
+      </button>
+
+      ${testBanner}
     </section>
 
     <!-- Data, Backup & Future Hosting -->
